@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Thiên Đạo Tu Tiên Giới - Mini App</title>
+  <title>Thiên Đạo Tu Tiên Giới</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #f1f5f9;
-      --card: rgba(255, 255, 255, 0.88);
+      --bg1: #eef2ff;
+      --bg2: #f8fafc;
+      --bg3: #fef3c7;
+      --card: rgba(255, 255, 255, 0.82);
       --border: rgba(255, 255, 255, 0.95);
       --text: #0f172a;
       --sub: #64748b;
@@ -18,113 +20,170 @@
       --danger: #dc2626;
       --success: #059669;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
     body {
-      background: radial-gradient(circle at top right, #e0e7ff, #f8fafc 45%, #fef3c7 100%);
+      background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 48%, var(--bg3) 100%);
       color: var(--text);
       min-height: 100vh;
       padding: 12px;
-      padding-bottom: 86px;
+      padding-bottom: 92px;
+      overflow-x: hidden;
+      position: relative;
+    }
+    #fxCanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 50;
+    }
+    .flash-overlay {
+      position: fixed; inset: 0; background: #fff; opacity: 0;
+      pointer-events: none; z-index: 60; transition: opacity 0.15s ease;
     }
     .glass {
       background: var(--card);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 14px;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      border-radius: 22px;
+      padding: 15px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
       margin-bottom: 12px;
+      position: relative;
+      z-index: 2;
+      transition: transform 0.2s ease;
     }
     .header { display: flex; justify-content: space-between; align-items: center; }
     .badge {
-      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
       color: #fff; font-size: 11px; font-weight: 700;
-      padding: 4px 10px; border-radius: 99px;
+      padding: 5px 11px; border-radius: 99px;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);
     }
-    .hp-bar-bg { width: 100%; height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 8px; }
-    .hp-bar-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #10b981); transition: width 0.3s ease; }
+    .hp-bar-bg { width: 100%; height: 8px; background: rgba(203, 213, 225, 0.6); border-radius: 99px; overflow: hidden; margin-top: 9px; }
+    .hp-bar-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #10b981); transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
 
     .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
-    .stat-box { background: rgba(241, 245, 249, 0.9); padding: 8px 4px; border-radius: 12px; text-align: center; }
+    .stat-box { background: rgba(241, 245, 249, 0.85); padding: 8px 4px; border-radius: 14px; text-align: center; border: 1px solid rgba(255,255,255,0.8); }
     .stat-val { font-size: 13px; font-weight: 800; color: var(--accent); }
     .stat-lbl { font-size: 10px; color: var(--sub); margin-top: 2px; }
 
-    /* Khung hình minh họa SVG */
+    /* Sân khấu đồ họa SVG */
     .art-stage {
-      width: 100%; height: 145px; border-radius: 16px;
-      background: linear-gradient(180deg, #1e1b4b 0%, #312e81 100%);
+      width: 100%; height: 155px; border-radius: 18px;
+      background: radial-gradient(circle at center, #312e81 0%, #1e1b4b 100%);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       position: relative; overflow: hidden; margin: 10px 0; color: #fff;
+      box-shadow: inset 0 0 25px rgba(0,0,0,0.4);
     }
-    .art-stage.fire { background: linear-gradient(180deg, #450a0a 0%, #7f1d1d 100%); }
-    .art-stage.boss { background: linear-gradient(180deg, #18181b 0%, #3f3f46 100%); }
-    .spin-slow { animation: spin 14s linear infinite; transform-origin: center; }
-    .pulse { animation: pulse 2s ease-in-out infinite; }
-    .shake { animation: shake 0.35s ease; }
+    .art-stage.fire { background: radial-gradient(circle at bottom, #991b1b 0%, #450a0a 100%); }
+    .art-stage.forge { background: radial-gradient(circle at center, #78350f 0%, #27272a 100%); }
+    .art-stage.boss { background: radial-gradient(circle at center, #7f1d1d 0%, #09090b 100%); }
+
+    .spin-slow { animation: spin 16s linear infinite; transform-origin: center; }
+    .spin-rev { animation: spinRev 10s linear infinite; transform-origin: center; }
+    .pulse-glow { animation: pulseGlow 2.2s ease-in-out infinite; }
+    .flame-dance { animation: flameDance 0.6s ease-in-out infinite alternate; transform-origin: bottom center; }
+    .hammer-hit { animation: hammerHit 0.35s ease; transform-origin: 80% 80%; }
+    .screen-shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+
     @keyframes spin { 100% { transform: rotate(360deg); } }
-    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
-    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+    @keyframes spinRev { 100% { transform: rotate(-360deg); } }
+    @keyframes pulseGlow { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(251,191,36,0.5)); } 50% { transform: scale(1.08); filter: drop-shadow(0 0 16px rgba(251,191,36,0.95)); } }
+    @keyframes flameDance { 0% { transform: scaleY(0.92) skewX(-3deg); } 100% { transform: scaleY(1.1) skewX(3deg); } }
+    @keyframes hammerHit { 0% { transform: rotate(0deg); } 40% { transform: rotate(-35deg); } 80% { transform: rotate(15deg); } 100% { transform: rotate(0deg); } }
+    @keyframes shake { 10%, 90% { transform: translate3d(-2px, 0, 0); } 20%, 80% { transform: translate3d(4px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-6px, 0, 0); } 40%, 60% { transform: translate3d(6px, 0, 0); } }
 
-    /* Thanh canh lửa Luyện Đan */
-    .alchemy-bar-wrap { position: relative; width: 100%; height: 24px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 10px 0; }
-    .alchemy-sweetspot { position: absolute; left: 56%; width: 22%; height: 100%; background: rgba(16, 185, 129, 0.38); border-left: 2px dashed #059669; border-right: 2px dashed #059669; }
-    .alchemy-cursor { position: absolute; left: 0%; top: 0; width: 6px; height: 100%; background: #ef4444; border-radius: 4px; }
-
-    /* Bàn cờ Bí Cảnh 5x5 */
-    .grid-5x5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
-    .cell {
-      aspect-ratio: 1; background: linear-gradient(135deg, #cbd5e1, #94a3b8); border-radius: 12px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 18px; color: #fff; font-weight: bold; cursor: pointer;
+    /* Chữ bay nổi (+Tu Vi, -HP) */
+    .float-num {
+      position: fixed; font-weight: 900; font-size: 16px; pointer-events: none; z-index: 70;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      animation: floatUp 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-    .cell.open { background: #fff; color: var(--text); box-shadow: inset 0 0 0 1.5px #cbd5e1; }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(10px) scale(0.8); }
+      20% { opacity: 1; transform: translateY(0) scale(1.1); }
+      100% { opacity: 0; transform: translateY(-55px) scale(0.95); }
+    }
+
+    /* Thanh tiến độ Luyện Đan 2-5 phút chuẩn Bot */
+    .timer-track { width: 100%; height: 14px; background: rgba(255,255,255,0.2); border-radius: 99px; overflow: hidden; margin-top: 8px; position: relative; }
+    .timer-zone { position: absolute; left: 40%; width: 60%; height: 100%; background: rgba(16, 185, 129, 0.35); border-left: 2px solid #34d399; }
+    .timer-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #10b981); transition: width 0.5s linear; }
+
+    /* Lật thẻ 3D Bí Cảnh 5x5 */
+    .grid-5x5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 10px; perspective: 600px; }
+    .cell {
+      aspect-ratio: 1; background: linear-gradient(145deg, #6366f1, #4338ca); border-radius: 13px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; color: rgba(255,255,255,0.85); font-weight: 800; cursor: pointer;
+      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s;
+    }
+    .cell.open {
+      background: #fff; color: var(--text); transform: rotateY(180deg);
+      box-shadow: inset 0 0 0 1.5px #cbd5e1;
+    }
+    .cell.open span { transform: rotateY(-180deg); display: inline-block; }
 
     .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .btn {
-      width: 100%; border: none; border-radius: 13px; padding: 11px 10px;
+      width: 100%; border: none; border-radius: 14px; padding: 12px 10px;
       font-size: 13px; font-weight: 700; color: #fff; cursor: pointer;
-      background: linear-gradient(90deg, var(--accent), #6366f1);
-      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.22);
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+      transition: transform 0.15s, box-shadow 0.15s;
     }
-    .btn:active { transform: scale(0.97); }
-    .btn-gold { background: linear-gradient(90deg, #d97706, #f59e0b); }
-    .btn-red { background: linear-gradient(90deg, #dc2626, #ef4444); }
-    .btn-green { background: linear-gradient(90deg, #059669, #10b981); }
+    .btn:active { transform: scale(0.95); }
+    .btn-gold { background: linear-gradient(135deg, #d97706, #f59e0b); box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28); }
+    .btn-red { background: linear-gradient(135deg, #dc2626, #ef4444); box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28); }
+    .btn-green { background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28); }
 
     input.inp {
-      width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid #cbd5e1;
-      font-size: 13px; margin-top: 8px; outline: none; background: #fff;
+      width: 100%; padding: 11px 12px; border-radius: 13px; border: 1px solid #cbd5e1;
+      font-size: 13px; margin-top: 8px; outline: none; background: rgba(255,255,255,0.95);
     }
 
-    /* Thanh đồng bộ nổi */
-    .sync-banner {
-      background: #0f172a; color: #f8fafc; border-radius: 16px; padding: 12px;
-      margin-bottom: 12px; display: none; border: 1px solid #334155;
+    /* Nút Đồng Bộ Gọn Đẹp (Ẩn hoàn toàn chuỗi /claim Base64) */
+    .sync-card {
+      background: linear-gradient(135deg, #1e1b4b, #312e81);
+      color: #fff; border-radius: 18px; padding: 12px 14px;
+      margin-bottom: 12px; display: none; align-items: center; justify-content: space-between;
+      box-shadow: 0 8px 20px rgba(49, 46, 129, 0.25);
+      position: relative; z-index: 3;
     }
-    .code-box {
-      background: #1e293b; color: #38bdf8; padding: 8px; border-radius: 10px;
-      font-family: monospace; font-size: 12px; text-align: center; margin-top: 6px; word-break: break-all; cursor: pointer;
+    .sync-btn {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #1e1b4b; border: none; border-radius: 12px;
+      padding: 9px 13px; font-size: 12px; font-weight: 800; cursor: pointer;
+      white-space: nowrap; box-shadow: 0 3px 10px rgba(245, 158, 11, 0.4);
     }
+    .sync-btn:active { transform: scale(0.95); }
 
     /* Bottom Navigation */
     .nav {
       position: fixed; bottom: 10px; left: 12px; right: 12px;
-      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(20px);
-      border-radius: 20px; display: flex; justify-content: space-around;
-      padding: 7px 4px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
-      border: 1px solid rgba(226, 232, 240, 0.9); z-index: 99;
+      background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-radius: 22px; display: flex; justify-content: space-around;
+      padding: 8px 4px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.95); z-index: 99;
     }
-    .nav-item { flex: 1; text-align: center; font-size: 10px; color: var(--sub); font-weight: 700; cursor: pointer; padding: 3px 0; }
-    .nav-item.active { color: var(--accent); }
-    .nav-icon { font-size: 17px; display: block; margin-bottom: 2px; }
-    .tab { display: none; }
+    .nav-item { flex: 1; text-align: center; font-size: 10px; color: var(--sub); font-weight: 700; cursor: pointer; padding: 3px 0; transition: color 0.2s, transform 0.2s; }
+    .nav-item.active { color: var(--accent); transform: translateY(-2px); }
+    .nav-icon { font-size: 18px; display: block; margin-bottom: 2px; }
+
+    .tab { display: none; animation: fadeSlide 0.28s ease; }
     .tab.active { display: block; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
     .donate-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-    .donate-pill { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 4px; text-align: center; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .donate-pill { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 9px 4px; text-align: center; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+    .donate-pill:active { transform: scale(0.94); background: #eef2ff; }
   </style>
 </head>
-<body>
+<body id="appBody">
+
+  <canvas id="fxCanvas"></canvas>
+  <div class="flash-overlay" id="flashOverlay"></div>
 
   <!-- Header Hồ Sơ Nhân Vật -->
   <div class="glass">
@@ -148,41 +207,43 @@
     </div>
   </div>
 
-  <!-- Khung Đồng Bộ Phần Thưởng Về Bot -->
-  <div class="sync-banner" id="syncBanner">
-    <div style="font-size:12px; font-weight:700; color:#fbbf24;">⚡ Chiến lợi phẩm chờ đồng bộ về Group:</div>
-    <div style="font-size:11px; color:#cbd5e1; margin-top:2px;" id="syncSummary"></div>
-    <div class="code-box" id="syncCodeBox" onclick="copySyncCode()">Bấm vào đây để copy lệnh /claim</div>
+  <!-- Thanh Đồng Bộ Gọn Gàng (Không lộ lệnh / chuỗi mã hóa) -->
+  <div class="sync-card" id="syncCard">
+    <div>
+      <div style="font-size:12px; font-weight:800; color:#fbbf24;">✨ Chiến Lợi Phẩm Chờ Nhận</div>
+      <div style="font-size:11px; color:#e2e8f0; margin-top:2px;" id="syncSummary">+0 Tu Vi | +0 Thạch</div>
+    </div>
+    <button class="sync-btn" onclick="syncToBot()">📥 Nhận Về Group</button>
   </div>
 
-  <!-- TAB 1: ĐỘNG PHỦ (TU LUYỆN, ĐỘ KIẾP, ĐIỂM DANH, BÓI) -->
+  <!-- TAB 1: ĐỘNG PHỦ -->
   <div id="tab-home" class="tab active">
     <div class="glass">
       <h4>🧘 Động Phủ Tụ Linh Trận</h4>
-      <!-- SVG Minh họa Pháp Trận Tu Tiên -->
       <div class="art-stage" id="cultivateStage">
-        <svg width="110" height="110" viewBox="0 0 120 120">
-          <circle cx="60" cy="60" r="52" fill="none" stroke="#818cf8" stroke-width="1.5" stroke-dasharray="6 4" class="spin-slow" />
+        <svg width="115" height="115" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="54" fill="none" stroke="#818cf8" stroke-width="1.5" stroke-dasharray="6 4" class="spin-slow" />
+          <circle cx="60" cy="60" r="44" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 3" class="spin-rev" />
           <polygon points="60,12 102,84 18,84" fill="none" stroke="#c084fc" stroke-width="1.5" class="spin-slow" />
-          <polygon points="60,108 102,36 18,36" fill="none" stroke="#38bdf8" stroke-width="1.5" class="spin-slow" />
-          <circle cx="60" cy="60" r="18" fill="rgba(129, 140, 248, 0.25)" stroke="#fbbf24" stroke-width="2" class="pulse" />
-          <text x="60" y="65" text-anchor="middle" fill="#fef08a" font-size="16" font-weight="bold">道</text>
+          <polygon points="60,108 102,36 18,36" fill="none" stroke="#fbbf24" stroke-width="1.2" class="spin-rev" />
+          <circle cx="60" cy="60" r="18" fill="rgba(129, 140, 248, 0.25)" stroke="#fbbf24" stroke-width="2" class="pulse-glow" />
+          <text x="60" y="66" text-anchor="middle" fill="#fef08a" font-size="17" font-weight="bold">道</text>
         </svg>
         <div style="font-size:11px; color:#c7d2fe; margin-top:4px;" id="cultivateLog">Linh khí quanh động phủ đang hội tụ...</div>
       </div>
 
       <div class="btn-row">
-        <button class="btn" onclick="doCultivate()">🧘 Tọa Thiền</button>
-        <button class="btn btn-gold" onclick="doBreakthrough()">⚡ Vượt Lôi Kiếp</button>
+        <button class="btn" onclick="doCultivate(event)">🧘 Tọa Thiền</button>
+        <button class="btn btn-gold" onclick="doBreakthrough(event)">⚡ Vượt Lôi Kiếp</button>
       </div>
       <div class="btn-row">
-        <button class="btn btn-green" onclick="doCheckin()">📅 Điểm Danh Ngày</button>
-        <button class="btn" style="background:#334155;" onclick="doFortune()">☯️ Gieo Quẻ Thiên Cơ</button>
+        <button class="btn btn-green" onclick="doCheckin(event)">📅 Điểm Danh Ngày</button>
+        <button class="btn" style="background:#334155;" onclick="doFortune(event)">☯️ Gieo Quẻ Thiên Cơ</button>
       </div>
     </div>
   </div>
 
-  <!-- TAB 2: THÁM HIỂM (BÍ CẢNH 5X5 & THÁP THÍ LUYỆN) -->
+  <!-- TAB 2: THÁM HIỂM -->
   <div id="tab-explore" class="tab">
     <div class="glass">
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -191,7 +252,7 @@
       </div>
       <div class="grid-5x5" id="dungeonGrid"></div>
       <div id="dngLog" style="margin-top:8px; font-size:12px; text-align:center; color:var(--sub);">Chạm vào ô sương mù để tìm Đạo Văn & Khoáng Thạch</div>
-      <button class="btn btn-gold" style="margin-top:8px;" onclick="initDungeon()">🔄 Mở Bản Đồ Mới (-30 Thạch)</button>
+      <button class="btn btn-gold" style="margin-top:8px;" onclick="initDungeon(event)">🔄 Mở Bản Đồ Mới (-30 Thạch)</button>
     </div>
 
     <div class="glass">
@@ -201,36 +262,53 @@
       </div>
       <p style="font-size:12px; color:var(--sub); margin-top:6px;">Khiêu chiến Thủ Tháp Giả để nhận Linh Thạch & Rương Khoáng Thạch mỗi 5 tầng.</p>
       <div id="towerLog" style="margin-top:6px; font-size:12px; font-weight:600;"></div>
-      <button class="btn" style="margin-top:8px;" onclick="doTower()">⚔️ Khiêu Chiến Tầng Hiện Tại</button>
+      <button class="btn" style="margin-top:8px;" onclick="doTower(event)">⚔️ Khiêu Chiến Tầng Hiện Tại</button>
     </div>
   </div>
 
-  <!-- TAB 3: LÒ LUYỆN (LUYỆN ĐAN, LUYỆN KHÍ, CHẾ CHIÊU) -->
+  <!-- TAB 3: LÒ LUYỆN (CANH ĐÚNG 2 - 5 PHÚT NHƯ BOT) -->
   <div id="tab-craft" class="tab">
     <div class="glass">
-      <h4>⚗️ Đỉnh Luyện Đan Thái Cổ</h4>
-      <div class="art-stage fire" style="height:105px;">
-        <svg width="80" height="80" viewBox="0 0 100 100" class="pulse">
-          <ellipse cx="50" cy="55" rx="32" ry="24" fill="#b45309" stroke="#fbbf24" stroke-width="3" />
-          <rect x="32" y="25" width="36" height="10" rx="4" fill="#d97706" />
-          <path d="M40 85 Q50 65 60 85 Z" fill="#ef4444" />
-          <text x="50" y="60" text-anchor="middle" fill="#fef08a" font-size="14" font-weight="bold">丹</text>
+      <div class="header">
+        <h4>⚗️ Đỉnh Luyện Đan (Canh 2–5 Phút)</h4>
+        <span class="badge" style="background:#b45309;" id="alcTimerBadge">Lò Trống</span>
+      </div>
+      <div class="art-stage fire" style="height:125px; padding:0 16px;">
+        <svg width="82" height="82" viewBox="0 0 100 100">
+          <ellipse cx="50" cy="52" rx="32" ry="23" fill="#b45309" stroke="#fbbf24" stroke-width="3" />
+          <rect x="32" y="23" width="36" height="9" rx="4" fill="#d97706" />
+          <path d="M36 86 Q50 62 64 86 Z" fill="#ef4444" class="flame-dance" id="alcFlame" style="opacity:0.2;" />
+          <text x="50" y="57" text-anchor="middle" fill="#fef08a" font-size="15" font-weight="bold">丹</text>
         </svg>
+        <div class="timer-track">
+          <div class="timer-zone" title="Vùng thu đan chuẩn (2p - 5p)"></div>
+          <div class="timer-fill" id="alcProgressFill"></div>
+        </div>
+        <div style="font-size:10px; color:#fed7aa; margin-top:4px;" id="alcSubText">Ném 1 Linh Thảo vào lò, chờ đủ 2 phút (không quá 5 phút) để thu đan!</div>
       </div>
-      <div class="alchemy-bar-wrap">
-        <div class="alchemy-sweetspot"></div>
-        <div class="alchemy-cursor" id="alcCursor"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-gold" onclick="startAlchemyReal(event)">🔥 Khai Lò (1 Thảo)</button>
+        <button class="btn btn-green" onclick="harvestAlchemyReal(event)">💊 Thu Đan</button>
       </div>
-      <button class="btn" id="alcBtn" onclick="toggleAlchemy()">🔥 Khai Lò Canh Lửa (1 Thảo)</button>
       <div id="alcLog" style="margin-top:6px; font-size:12px; text-align:center;"></div>
     </div>
 
     <div class="glass">
       <h4>🔨 Lò Rèn & Cường Hóa Thần Binh</h4>
-      <p style="font-size:12px; color:var(--sub); margin-top:4px;" id="forgeInfo">Vũ khí: Kiếm Gỗ Đào +0</p>
+      <div class="art-stage forge" style="height:95px;">
+        <svg id="forgeSvg" width="80" height="80" viewBox="0 0 100 100">
+          <rect x="25" y="65" width="50" height="14" rx="4" fill="#52525b" stroke="#a1a1aa" stroke-width="2" />
+          <g id="hammerGroup">
+            <rect x="46" y="20" width="8" height="38" rx="3" fill="#d97706" />
+            <rect x="34" y="14" width="32" height="14" rx="4" fill="#e4e4e7" />
+          </g>
+        </svg>
+      </div>
+      <p style="font-size:12px; color:var(--sub); margin-top:4px; text-align:center;" id="forgeInfo">Vũ khí: Kiếm Gỗ Đào +0</p>
       <div class="btn-row">
-        <button class="btn btn-gold" onclick="doForgeCraft()">⚒️ Đúc Mới (2 Khoáng)</button>
-        <button class="btn btn-red" onclick="doForgeUpgrade()">✨ Cường Hóa (+1)</button>
+        <button class="btn btn-gold" onclick="doForgeCraft(event)">⚒️ Đúc Mới (2 Khoáng)</button>
+        <button class="btn btn-red" onclick="doForgeUpgrade(event)">✨ Cường Hóa (+1)</button>
       </div>
       <div id="forgeLog" style="margin-top:6px; font-size:12px; text-align:center;"></div>
     </div>
@@ -239,21 +317,21 @@
       <h4>📜 Tự Chế Công Pháp Độc Quyền</h4>
       <p style="font-size:12px; color:var(--sub); margin-top:4px;" id="runeInfo">Đạo Văn hiện có: [Lôi], [Huyết]</p>
       <input class="inp" id="skillNameInp" placeholder="Nhập tên tuyệt kỹ (VD: Hỗn Độn Thần Lôi)..." maxlength="28" />
-      <button class="btn" style="margin-top:8px;" onclick="doCraftSkill()">🔥 Dung Hợp Đạo Văn</button>
+      <button class="btn" style="margin-top:8px;" onclick="doCraftSkill(event)">🔥 Dung Hợp Đạo Văn</button>
       <div id="skillLog" style="margin-top:6px; font-size:12px; text-align:center;"></div>
     </div>
   </div>
 
-  <!-- TAB 4: CHIẾN ĐẤU (WORLD BOSS, ĐỔ THẠCH, LINH THÚ) -->
+  <!-- TAB 4: CHIẾN ĐẤU -->
   <div id="tab-combat" class="tab">
     <div class="glass">
       <div class="header">
         <h4 id="bossName">🐉 Thượng Cổ Hung Thú</h4>
         <span class="badge" style="background:var(--danger);" id="bossHpBadge">85,000 HP</span>
       </div>
-      <div class="art-stage boss" id="bossStage" style="height:125px;">
-        <svg width="95" height="95" viewBox="0 0 100 100" class="pulse">
-          <circle cx="50" cy="50" r="42" fill="rgba(220,38,38,0.2)" stroke="#ef4444" stroke-width="2" />
+      <div class="art-stage boss" id="bossStage" style="height:130px;">
+        <svg width="95" height="95" viewBox="0 0 100 100" class="pulse-glow">
+          <circle cx="50" cy="50" r="42" fill="rgba(220,38,38,0.22)" stroke="#ef4444" stroke-width="2" />
           <path d="M25 65 L35 25 L50 45 L65 25 L75 65 Z" fill="#991b1b" stroke="#fca5a5" stroke-width="2" />
           <circle cx="40" cy="52" r="4" fill="#fef08a" />
           <circle cx="60" cy="52" r="4" fill="#fef08a" />
@@ -261,8 +339,8 @@
         <div style="font-size:11px; color:#fca5a5;">Cẩn thận đòn phản công gây mất HP!</div>
       </div>
       <div class="btn-row">
-        <button class="btn btn-red" onclick="doHitBoss()">⚔️ Xuất Chiêu Đánh Boss</button>
-        <button class="btn btn-green" onclick="doHealHp()">💚 Hồi Đầy Máu (50 Thạch)</button>
+        <button class="btn btn-red" onclick="doHitBoss(event)">⚔️ Xuất Chiêu Đánh Boss</button>
+        <button class="btn btn-green" onclick="doHealHp(event)">💚 Hồi Đầy Máu (50 Thạch)</button>
       </div>
       <div id="bossLog" style="margin-top:8px; font-size:12px;"></div>
     </div>
@@ -270,8 +348,8 @@
     <div class="glass">
       <h4>💎 Đổ Thạch Cắt Đá & 🦊 Ngự Thú</h4>
       <div class="btn-row">
-        <button class="btn btn-gold" onclick="doGambleStone()">💎 Bổ Đá (100 Thạch)</button>
-        <button class="btn" onclick="doPetUpgrade()">🦊 Triệu Hồi / Nuôi Thú</button>
+        <button class="btn btn-gold" onclick="doGambleStone(event)">💎 Bổ Đá (100 Thạch)</button>
+        <button class="btn" onclick="doPetUpgrade(event)">🦊 Triệu Hồi / Nuôi Thú</button>
       </div>
       <div id="casinoLog" style="margin-top:8px; font-size:12px; text-align:center;"></div>
     </div>
@@ -280,9 +358,9 @@
   <!-- TAB 5: XÃ HỘI & DONATE -->
   <div id="tab-social" class="tab">
     <div class="glass">
-      <h4>🏯 Tông Môn, Đạo Lữ & Chợ Đen</h4>
-      <p style="font-size:12px; color:var(--sub); margin-top:4px; line-height:1.5;">
-        • <b>Đấu Pháp PK:</b> Reply tin nhắn đối thủ trong Group gõ <code>/pk</code><br>
+      <h4>🏯 Lệnh Nhanh Trong Group</h4>
+      <p style="font-size:12px; color:var(--sub); margin-top:6px; line-height:1.6;">
+        • <b>Đấu Pháp PK:</b> Reply tin nhắn đối thủ gõ <code>/pk</code><br>
         • <b>Kết Đạo Lữ:</b> Reply người ấy gõ <code>/ketduyen</code><br>
         • <b>Tặng Linh Thạch:</b> Reply gõ <code>/tang 200</code><br>
         • <b>Gia Nhập Phái:</b> Gõ <code>/vaophai TênPhái</code> | <b>Giftcode:</b> <code>/code Mã</code>
@@ -318,15 +396,92 @@
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) tg.expand();
 
+    // ================= [PARTICLE & VFX ENGINE] =================
+    const canvas = document.getElementById('fxCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
+
+    const particles = [];
+    // Hạt linh khí bay nền nhẹ nhàng
+    for (let i = 0; i < 24; i++) {
+      particles.push({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.4, vy: -0.3 - Math.random() * 0.5,
+        r: 1.5 + Math.random() * 2, color: Math.random() > 0.5 ? 'rgba(99,102,241,0.35)' : 'rgba(245,158,11,0.35)',
+        life: 999999, ambient: true
+      });
+    }
+
+    function spawnBurst(x, y, color, count = 18) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.5 + Math.random() * 4.5;
+        particles.push({
+          x: x, y: y,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          r: 2 + Math.random() * 3, color: color,
+          life: 35 + Math.random() * 20, ambient: false
+        });
+      }
+    }
+
+    function showFloatText(ev, text, color = '#4f46e5') {
+      const el = document.createElement('div');
+      el.className = 'float-num';
+      el.style.color = color;
+      el.innerText = text;
+      const cx = (ev && ev.clientX) ? ev.clientX : W / 2;
+      const cy = (ev && ev.clientY) ? ev.clientY : H / 2;
+      el.style.left = (cx - 40) + 'px';
+      el.style.top = (cy - 20) + 'px';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
+    }
+
+    function triggerLightningFlash() {
+      const fl = document.getElementById('flashOverlay');
+      const body = document.getElementById('appBody');
+      fl.style.opacity = '0.85';
+      body.classList.remove('screen-shake');
+      void body.offsetWidth;
+      body.classList.add('screen-shake');
+      setTimeout(() => { fl.style.opacity = '0'; }, 140);
+    }
+
+    function loopFx() {
+      ctx.clearRect(0, 0, W, H);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.ambient) {
+          if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+        } else {
+          p.life--;
+          p.vy += 0.08;
+          if (p.life <= 0) { particles.splice(i, 1); continue; }
+        }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+      }
+      requestAnimationFrame(loopFx);
+    }
+    loopFx();
+
+    // ================= [GAME STATE & BOT SYNC] =================
     const REALMS = ['Phàm Nhân','Luyện Khí Tầng 1','Luyện Khí Tầng 5','Luyện Khí Đỉnh Phong','Trúc Cơ Sơ Kỳ','Trúc Cơ Viên Mãn','Kim Đan Sơ Kỳ','Kim Đan Đại Viên Mãn','Nguyên Anh Kỳ','Hóa Thần Kỳ','Luyện Hư Kỳ','Đại Thừa Đỉnh Phong','Độ Kiếp Chân Tiên'];
 
-    // Nạp dữ liệu từ URL (?d=Base64) truyền từ Bot
     const params = new URLSearchParams(window.location.search);
     let state = {
       id: '0', name: 'Đạo Hữu', root: 'Ngũ Hành Linh Căn',
       realmIdx: 0, exp: 0, stones: 200, herbs: 2, ores: 1, pills: 0,
       tower: 1, hp: 100, maxHp: 100, weapon: 'Kiếm Gỗ Đào +0',
-      runes: ['[Lôi]', '[Huyết]'], donateInfo: 'MB Bank: 0123456789 - TRAN VAN SANG'
+      runes: ['[Lôi]', '[Huyết]'], alchemy: null,
+      donateInfo: 'MB Bank: 0123456789 - TRAN VAN SANG'
     };
 
     if (params.get('d')) {
@@ -336,7 +491,12 @@
       } catch (e) {}
     }
 
-    // Tích lũy phần thưởng kiếm được trên Mini App để đồng bộ về Bot
+    // Khôi phục lò luyện đan đang nung dở từ localStorage nếu thoát app mở lại
+    const savedAlc = localStorage.getItem('tutien_alc_' + state.id);
+    if (!state.alchemy && savedAlc) {
+      try { state.alchemy = JSON.parse(savedAlc); } catch (e) {}
+    }
+
     let earned = { exp: 0, stones: 0, pills: 0, ores: 0, herbs: 0 };
 
     function addEarned(exp, stones, pills, ores, herbs) {
@@ -345,7 +505,7 @@
       state.exp += exp; state.stones += stones;
       state.pills += pills; state.ores += ores; state.herbs += herbs;
       renderStats();
-      updateSyncBanner();
+      updateSyncCard();
     }
 
     function renderStats() {
@@ -357,8 +517,8 @@
       document.getElementById('pTower').innerText = 'T.' + state.tower;
       document.getElementById('pBag').innerText = state.herbs + '🌿 ' + state.ores + '⛏️';
       document.getElementById('weaponText').innerText = '⚔️ ' + state.weapon;
-      document.getElementById('forgeInfo').innerText = 'Vũ khí hiện tại: ' + state.weapon + ' (Khoáng: ' + state.ores + ')';
-      document.getElementById('runeInfo').innerText = 'Đạo Văn hiện có: ' + (state.runes.join(', ') || 'Trống');
+      document.getElementById('forgeInfo').innerText = 'Vũ khí: ' + state.weapon + ' (Khoáng: ' + state.ores + ')';
+      document.getElementById('runeInfo').innerText = 'Đạo Văn: ' + (state.runes.join(', ') || 'Trống');
       document.getElementById('towerBadge').innerText = 'Tầng ' + state.tower;
 
       const pct = Math.max(0, Math.min(100, Math.round((state.hp / state.maxHp) * 100)));
@@ -366,20 +526,29 @@
       document.getElementById('hpText').innerText = '❤️ HP: ' + state.hp + ' / ' + state.maxHp;
     }
 
-    function updateSyncBanner() {
+    // Ẩn hoàn toàn chuỗi lệnh /claim, chỉ hiển thị thanh tổng kết + nút 1 chạm
+    function updateSyncCard() {
       if (earned.exp === 0 && earned.stones === 0 && earned.pills === 0 && earned.ores === 0) return;
-      document.getElementById('syncBanner').style.display = 'block';
-      document.getElementById('syncSummary').innerText = `+${earned.exp} Tu Vi | +${earned.stones} Thạch | +${earned.pills} Đan | +${earned.ores} Khoáng`;
-      const raw = `${state.id}|${earned.exp}|${earned.stones}|${earned.pills}|${earned.ores}|${Math.floor(Date.now() / 60000)}`;
-      const token = btoa(raw).replace(/=/g, '');
-      document.getElementById('syncCodeBox').innerText = '/claim ' + token;
+      document.getElementById('syncCard').style.display = 'flex';
+      document.getElementById('syncSummary').innerText = `+${earned.exp} Tu Vi • +${earned.stones} Thạch • +${earned.pills} Đan • +${earned.ores} Khoáng`;
     }
 
-    function copySyncCode() {
-      const code = document.getElementById('syncCodeBox').innerText;
-      navigator.clipboard.writeText(code);
-      if (tg) tg.showAlert('Đã copy lệnh: ' + code + '\nHãy dán vào Group để nhận toàn bộ tài nguyên vào nhân vật!');
-      else alert('Đã copy: ' + code);
+    function syncToBot() {
+      const raw = `${state.id}|${earned.exp}|${earned.stones}|${earned.pills}|${earned.ores}|${Math.floor(Date.now() / 60000)}`;
+      const token = btoa(raw).replace(/=/g, '');
+      const secretCmd = '/claim ' + token;
+
+      // Copy âm thầm vào bộ nhớ đệm (không hiển thị chuỗi token ra màn hình)
+      if (navigator.clipboard) navigator.clipboard.writeText(secretCmd).catch(() => {});
+
+      // Nếu mở qua nút WebApp trực tiếp có thể dùng sendData, còn mở từ Group thì báo dán vào khung chat
+      if (tg && typeof tg.sendData === 'function' && tg.initDataUnsafe && tg.initDataUnsafe.chat_type === 'sender') {
+        tg.sendData(secretCmd);
+      } else {
+        const msg = '✅ Đã đóng gói toàn bộ chiến lợi phẩm!\n\n👉 Hãy đóng cửa sổ này và bấm DÁN (Paste) vào khung chat Group để cộng thẳng vào nhân vật!';
+        if (tg) tg.showAlert(msg);
+        else alert(msg);
+      }
     }
 
     function switchTab(name, el) {
@@ -389,51 +558,65 @@
       el.classList.add('active');
     }
 
-    // --- TAB 1: ĐỘNG PHỦ ---
-    function doCultivate() {
+    // ================= [TAB 1: ĐỘNG PHỦ] =================
+    function doCultivate(ev) {
       const expGain = 45 + state.realmIdx * 30 + Math.floor(Math.random() * 25);
       const stGain = 15 + Math.floor(Math.random() * 15);
       addEarned(expGain, stGain, 0, 0, 0);
-      document.getElementById('cultivateLog').innerHTML = `✨ Vận chuyển chu thiên: <b>+${expGain} Tu Vi</b> & <b>+${stGain} Thạch</b>`;
+      spawnBurst(ev.clientX || W/2, ev.clientY || 220, '#818cf8', 22);
+      showFloatText(ev, `+${expGain} Tu Vi`, '#4f46e5');
+      document.getElementById('cultivateLog').innerHTML = `✨ Hấp thu thiên địa linh khí: <b>+${expGain} Tu Vi</b> & <b>+${stGain} Thạch</b>`;
     }
-    function doBreakthrough() {
+
+    function doBreakthrough(ev) {
       const req = (state.realmIdx + 1) * 200;
       if (state.exp < req) {
+        showFloatText(ev, 'Chưa đủ Tu Vi!', '#dc2626');
         document.getElementById('cultivateLog').innerHTML = `⚠️ Cần tối thiểu <b>${req} Tu Vi</b> để dẫn động lôi kiếp!`;
         return;
       }
+      triggerLightningFlash();
       if (Math.random() < 0.75 && state.realmIdx < REALMS.length - 1) {
         state.exp -= req;
         state.realmIdx++;
         state.maxHp = Math.round(state.maxHp * 1.6);
         state.hp = state.maxHp;
         renderStats();
-        document.getElementById('cultivateLog').innerHTML = `⚡ <b>ĐỘ KIẾP THÀNH CÔNG!</b> Tấn thăng <b>${REALMS[state.realmIdx]}</b>!`;
+        spawnBurst(W/2, 220, '#fbbf24', 40);
+        showFloatText(ev, '⚡ ĐỘ KIẾP THÀNH CÔNG!', '#d97706');
+        document.getElementById('cultivateLog').innerHTML = `⚡ <b>VƯỢT LÔI KIẾP THÀNH CÔNG!</b> Tấn thăng <b>${REALMS[state.realmIdx]}</b>!`;
       } else {
         state.exp = Math.max(0, state.exp - Math.round(req * 0.25));
         renderStats();
+        showFloatText(ev, '💥 Độ kiếp thất bại!', '#dc2626');
         document.getElementById('cultivateLog').innerHTML = `💥 Thiên lôi đánh tan linh lực, độ kiếp thất bại!`;
       }
     }
+
     let checkedIn = false;
-    function doCheckin() {
-      if (checkedIn) return alert('Hôm nay bạn đã điểm danh trên Mini App rồi!');
+    function doCheckin(ev) {
+      if (checkedIn) return showFloatText(ev, 'Đã điểm danh rồi!', '#64748b');
       checkedIn = true;
       addEarned(150, 200, 0, 0, 0);
+      spawnBurst(ev.clientX || W/2, ev.clientY || 300, '#10b981', 25);
+      showFloatText(ev, '+200 Thạch +150 Tu Vi', '#059669');
       document.getElementById('cultivateLog').innerHTML = `📅 Điểm danh nhận lộc: <b>+150 Tu Vi & +200 Linh Thạch</b>!`;
     }
+
     let fortuned = false;
-    function doFortune() {
-      if (fortuned) return alert('Mỗi ngày chỉ gieo 1 quẻ Thiên Cơ!');
+    function doFortune(ev) {
+      if (fortuned) return showFloatText(ev, 'Mỗi ngày 1 quẻ!', '#64748b');
       fortuned = true;
       addEarned(80, 100, 0, 0, 0);
+      spawnBurst(ev.clientX || W/2, ev.clientY || 300, '#a855f7', 25);
+      showFloatText(ev, '🌟 Quẻ Đại Cát!', '#7c3aed');
       document.getElementById('cultivateLog').innerHTML = `☯️ Quẻ <b>ĐẠI CÁT</b>: Tử khí đông lai, nhận <b>+80 Tu Vi & +100 Thạch</b>!`;
     }
 
-    // --- TAB 2: THÁM HIỂM ---
+    // ================= [TAB 2: THÁM HIỂM] =================
     let movesLeft = 5;
-    function initDungeon() {
-      if (state.stones < 30) return alert('Không đủ 30 Linh Thạch mở trận!');
+    function initDungeon(ev) {
+      if (state.stones < 30) return showFloatText(ev, 'Thiếu 30 Thạch!', '#dc2626');
       state.stones -= 30;
       movesLeft = 5;
       document.getElementById('dngMoves').innerText = 'Lượt mở: 5';
@@ -444,25 +627,31 @@
       for (let i = 0; i < 25; i++) {
         const cell = document.createElement('div');
         cell.className = 'cell';
-        cell.innerText = '?';
-        cell.onclick = function() {
+        cell.innerHTML = '<span>?</span>';
+        cell.onclick = function(e) {
           if (cell.classList.contains('open') || movesLeft <= 0) return;
           cell.classList.add('open');
           movesLeft--;
           document.getElementById('dngMoves').innerText = 'Lượt mở: ' + movesLeft;
           const r = Math.random();
           if (r > 0.65) {
-            cell.innerText = '⛏️';
+            cell.innerHTML = '<span>⛏️</span>';
             addEarned(20, 45, 0, 1, 0);
+            spawnBurst(e.clientX, e.clientY, '#f59e0b', 16);
+            showFloatText(e, '+1 Khoáng +45 Thạch', '#d97706');
             document.getElementById('dngLog').innerHTML = '⛏️ Đào được <b>+1 Khoáng Thạch & +45 Thạch</b>!';
           } else if (r > 0.3) {
-            cell.innerText = '💎';
+            cell.innerHTML = '<span>💎</span>';
             addEarned(30, 75, 0, 0, 0);
+            spawnBurst(e.clientX, e.clientY, '#38bdf8', 16);
+            showFloatText(e, '+75 Linh Thạch', '#0284c7');
             document.getElementById('dngLog').innerHTML = '💎 Nhặt được rương cổ: <b>+75 Linh Thạch</b>!';
           } else {
-            cell.innerText = '👹';
+            cell.innerHTML = '<span>👹</span>';
             state.hp = Math.max(10, state.hp - Math.round(state.maxHp * 0.15));
             renderStats();
+            spawnBurst(e.clientX, e.clientY, '#ef4444', 16);
+            showFloatText(e, '-15% HP', '#dc2626');
             document.getElementById('dngLog').innerHTML = '👹 Bị Yêu Thú đánh lén mất 15% HP!';
           }
         };
@@ -470,97 +659,179 @@
       }
     }
 
-    function doTower() {
+    function doTower(ev) {
       if (Math.random() < 0.78) {
         const st = 70 + state.tower * 25;
         const ex = 90 + state.tower * 35;
         const bonusOre = state.tower % 5 === 0 ? 2 : 0;
         state.tower++;
         addEarned(ex, st, 0, bonusOre, 0);
+        spawnBurst(ev.clientX || W/2, ev.clientY || 400, '#10b981', 25);
+        showFloatText(ev, `Vượt Tầng ${state.tower - 1}!`, '#059669');
         document.getElementById('towerLog').innerHTML = `🗼 Vượt tháp thành công! Mở khóa <b>Tầng ${state.tower}</b> (+${st} Thạch, +${ex} Tu Vi)`;
       } else {
+        showFloatText(ev, 'Thất bại!', '#dc2626');
         document.getElementById('towerLog').innerHTML = `💥 Thủ Tháp Giả quá mạnh, hãy tăng tu vi rồi khiêu chiến lại!`;
       }
     }
 
-    // --- TAB 3: LÒ LUYỆN ---
-    let alcRunning = false, alcPos = 0, alcDir = 1, alcTimer = null;
-    function toggleAlchemy() {
-      const btn = document.getElementById('alcBtn');
-      const log = document.getElementById('alcLog');
-      if (!alcRunning) {
-        if (state.herbs < 1) return alert('Hết Linh Thảo rồi!');
-        state.herbs--;
-        renderStats();
-        alcRunning = true; alcPos = 0;
-        btn.innerText = '💊 THU ĐAN NGAY!';
-        btn.classList.add('btn-gold');
-        log.innerHTML = '';
-        alcTimer = setInterval(() => {
-          alcPos += alcDir * 3.6;
-          if (alcPos >= 96) { alcPos = 96; alcDir = -1; }
-          if (alcPos <= 0) { alcPos = 0; alcDir = 1; }
-          document.getElementById('alcCursor').style.left = alcPos + '%';
-        }, 30);
-      } else {
-        alcRunning = false;
-        clearInterval(alcTimer);
-        btn.innerText = '🔥 Khai Lò Canh Lửa (1 Thảo)';
-        btn.classList.remove('btn-gold');
-        if (alcPos >= 56 && alcPos <= 78) {
-          addEarned(50, 0, 1, 0, 0);
-          log.innerHTML = `<b style="color:var(--success)">🎉 ĐAN THÀNH CỰC PHẨM! Nhận +1 Tụ Khí Linh Đan!</b>`;
-        } else {
-          log.innerHTML = `<b style="color:var(--danger)">💥 NỔ LÒ! Canh lệch lửa mất trắng!</b>`;
-        }
+    // ================= [TAB 3: LÒ LUYỆN ĐAN THỜI GIAN THỰC 2-5 PHÚT] =================
+    function startAlchemyReal(ev) {
+      if (state.alchemy) {
+        showFloatText(ev, 'Lò đang đỏ lửa!', '#d97706');
+        return;
       }
+      if (state.herbs < 1) {
+        showFloatText(ev, 'Hết Linh Thảo!', '#dc2626');
+        return;
+      }
+      state.herbs--;
+      const now = Date.now();
+      // Chuẩn 100% luật của bot: 2 phút (120s) tới 5 phút (300s)
+      state.alchemy = {
+        startTime: now,
+        readyTime: now + 2 * 60 * 1000,
+        expireTime: now + 5 * 60 * 1000
+      };
+      localStorage.setItem('tutien_alc_' + state.id, JSON.stringify(state.alchemy));
+      renderStats();
+      spawnBurst(ev.clientX || W/2, ev.clientY || 220, '#ef4444', 25);
+      showFloatText(ev, '🔥 Đã khai lò!', '#ea580c');
+      document.getElementById('alcLog').innerHTML = '🔥 Đã ném 1 Linh Thảo vào đỉnh! Canh đồng hồ từ <b>2:00 đến 5:00</b> rồi bấm <b>Thu Đan</b>.';
     }
 
-    function doForgeCraft() {
-      if (state.ores < 2) return alert('Cần 2 Khoáng Thạch để đúc thần binh!');
+    function harvestAlchemyReal(ev) {
+      if (!state.alchemy) {
+        showFloatText(ev, 'Lò đang trống!', '#64748b');
+        return;
+      }
+      const now = Date.now();
+      const a = state.alchemy;
+      state.alchemy = null;
+      localStorage.removeItem('tutien_alc_' + state.id);
+
+      if (now < a.readyTime) {
+        const leftSec = Math.ceil((a.readyTime - now) / 1000);
+        showFloatText(ev, '💨 Phế Đan!', '#64748b');
+        document.getElementById('alcLog').innerHTML = `<b style="color:var(--danger)">💨 Rút lửa quá sớm (còn thiếu ${leftSec}s)!</b> Ra Phế Đan khói đen mù mịt!`;
+        return;
+      }
+      if (now > a.expireTime) {
+        triggerLightningFlash();
+        showFloatText(ev, '💥 NỔ LÒ!', '#dc2626');
+        document.getElementById('alcLog').innerHTML = `<b style="color:var(--danger)">💥 BÙM! Quá 5 phút NỔ LÒ mất trắng!</b>`;
+        return;
+      }
+
+      addEarned(60, 0, 1, 0, 0);
+      spawnBurst(ev.clientX || W/2, ev.clientY || 220, '#10b981', 35);
+      showFloatText(ev, '💊 +1 Linh Đan!', '#059669');
+      document.getElementById('alcLog').innerHTML = `<b style="color:var(--success)">💊 ĐAN THÀNH CỰC PHẨM! Thu hoạch +1 Tụ Khí Linh Đan!</b>`;
+    }
+
+    // Vòng lặp cập nhật đồng hồ & thanh lửa Luyện Đan mỗi giây
+    setInterval(() => {
+      const badge = document.getElementById('alcTimerBadge');
+      const fill = document.getElementById('alcProgressFill');
+      const flame = document.getElementById('alcFlame');
+      const sub = document.getElementById('alcSubText');
+
+      if (!state.alchemy) {
+        badge.innerText = 'Lò Trống';
+        badge.style.background = '#64748b';
+        fill.style.width = '0%';
+        flame.style.opacity = '0.2';
+        return;
+      }
+
+      const now = Date.now();
+      const totalSpan = 5 * 60 * 1000; // 300s
+      const elapsed = Math.max(0, now - state.alchemy.startTime);
+      const pct = Math.min(100, (elapsed / totalSpan) * 100);
+      fill.style.width = pct + '%';
+      flame.style.opacity = '1';
+
+      const mins = Math.floor(elapsed / 60000);
+      const secs = Math.floor((elapsed % 60000) / 1000);
+      const timeStr = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+
+      if (now < state.alchemy.readyTime) {
+        badge.innerText = `🔥 Đang nung (${timeStr} / 2:00)`;
+        badge.style.background = '#d97706';
+        sub.innerText = 'Chưa đủ lửa! Chờ qua mốc 2:00 hãy bấm Thu Đan.';
+      } else if (now <= state.alchemy.expireTime) {
+        badge.innerText = `✨ ĐAN CHÍN (${timeStr} / 5:00)`;
+        badge.style.background = '#059669';
+        sub.innerText = '🔥 ĐÃ ĐẠT HỎA HẦU! Bấm Thu Đan ngay trước khi quá 5:00!';
+      } else {
+        badge.innerText = '💥 QUÁ LỬA (NỔ LÒ)';
+        badge.style.background = '#dc2626';
+        sub.innerText = 'Đan dược đã cháy thành tro!';
+      }
+    }, 1000);
+
+    // ================= [LÒ RÈN & CHẾ CHIÊU] =================
+    function animHammer() {
+      const hm = document.getElementById('hammerGroup');
+      hm.classList.remove('hammer-hit');
+      void hm.offsetWidth;
+      hm.classList.add('hammer-hit');
+    }
+
+    function doForgeCraft(ev) {
+      if (state.ores < 2) return showFloatText(ev, 'Cần 2 Khoáng!', '#dc2626');
       state.ores -= 2;
+      animHammer();
+      spawnBurst(ev.clientX || W/2, ev.clientY || 350, '#f59e0b', 25);
       const wList = ['Tru Tiên Cổ Kiếm', 'Thanh Long Đao', 'Hỗn Thiên Lăng', 'Tử Kim Hồ Lô'];
       state.weapon = wList[Math.floor(Math.random() * wList.length)] + ' +0';
       renderStats();
+      showFloatText(ev, '⚒️ Đúc Thành Công!', '#d97706');
       document.getElementById('forgeLog').innerHTML = `⚒️ Đúc thành công <b>${state.weapon}</b>!`;
     }
 
-    function doForgeUpgrade() {
-      if (state.stones < 80) return alert('Cần 80 Linh Thạch để cường hóa!');
+    function doForgeUpgrade(ev) {
+      if (state.stones < 80) return showFloatText(ev, 'Cần 80 Thạch!', '#dc2626');
       state.stones -= 80;
+      animHammer();
       const parts = state.weapon.split('+');
       let lv = parseInt(parts[1] || '0', 10);
       if (Math.random() < 0.65) {
         lv++;
         state.weapon = parts[0].trim() + ' +' + lv;
+        spawnBurst(ev.clientX || W/2, ev.clientY || 350, '#38bdf8', 30);
+        showFloatText(ev, `✨ Lên +${lv}!`, '#0284c7');
         document.getElementById('forgeLog').innerHTML = `✨ Cường hóa thành công lên <b>${state.weapon}</b>!`;
       } else {
         lv = Math.max(0, lv - 1);
         state.weapon = parts[0].trim() + ' +' + lv;
+        showFloatText(ev, '💨 Xịt rớt cấp!', '#dc2626');
         document.getElementById('forgeLog').innerHTML = `💨 Xịt! Vũ khí tụt xuống <b>${state.weapon}</b>.`;
       }
       renderStats();
     }
 
-    function doCraftSkill() {
+    function doCraftSkill(ev) {
       const name = document.getElementById('skillNameInp').value.trim();
-      if (!name) return alert('Hãy nhập tên tuyệt kỹ!');
-      if (state.runes.length < 2) return alert('Cần 2 mảnh Đạo Văn!');
+      if (!name) return showFloatText(ev, 'Nhập tên chiêu!', '#dc2626');
+      if (state.runes.length < 2) return showFloatText(ev, 'Thiếu Đạo Văn!', '#dc2626');
       state.runes.splice(0, 2);
       renderStats();
+      spawnBurst(ev.clientX || W/2, ev.clientY || 450, '#a855f7', 30);
+      showFloatText(ev, '🔥 Sáng Tạo Thành Công!', '#7c3aed');
       document.getElementById('skillLog').innerHTML = `🔥 Sáng tạo thành công tuyệt kỹ <b>【${name}】</b>!`;
     }
 
-    // --- TAB 4: CHIẾN ĐẤU ---
+    // ================= [TAB 4: CHIẾN ĐẤU] =================
     let bossHp = 85000 + Math.floor(Math.random() * 60000);
     document.getElementById('bossHpBadge').innerText = bossHp.toLocaleString() + ' HP';
 
-    function doHitBoss() {
-      if (state.hp <= 0) return alert('Bạn đã hết máu! Hãy bấm Hồi Đầy Máu.');
+    function doHitBoss(ev) {
+      if (state.hp <= 0) return showFloatText(ev, 'Hết máu rồi!', '#dc2626');
       const stage = document.getElementById('bossStage');
-      stage.classList.remove('shake');
+      stage.classList.remove('screen-shake');
       void stage.offsetWidth;
-      stage.classList.add('shake');
+      stage.classList.add('screen-shake');
 
       const dmg = 350 + state.realmIdx * 280 + Math.floor(Math.random() * 200);
       bossHp = Math.max(0, bossHp - dmg);
@@ -570,41 +841,50 @@
       state.hp = Math.max(0, state.hp - bossDmg);
       addEarned(30, 40, 0, 0, 0);
 
+      spawnBurst(ev.clientX || W/2, ev.clientY || 240, '#ef4444', 25);
+      showFloatText(ev, `-${dmg} Boss | -${bossDmg} HP`, '#dc2626');
       document.getElementById('bossLog').innerHTML = `⚔️ Bạn gây <b>${dmg}</b> sát thương!<br>💥 Boss phản đòn khiến bạn mất <b style="color:var(--danger)">-${bossDmg} HP</b>!`;
     }
 
-    function doHealHp() {
-      if (state.stones < 50) return alert('Không đủ 50 Linh Thạch!');
+    function doHealHp(ev) {
+      if (state.stones < 50) return showFloatText(ev, 'Thiếu 50 Thạch!', '#dc2626');
       state.stones -= 50;
       state.hp = state.maxHp;
       renderStats();
+      spawnBurst(ev.clientX || W/2, ev.clientY || 280, '#10b981', 20);
+      showFloatText(ev, '💚 Full HP!', '#059669');
       document.getElementById('bossLog').innerHTML = `💚 Đã hồi phục đầy <b>${state.maxHp} HP</b>!`;
     }
 
-    function doGambleStone() {
-      if (state.stones < 100) return alert('Cần 100 Linh Thạch!');
+    function doGambleStone(ev) {
+      if (state.stones < 100) return showFloatText(ev, 'Thiếu 100 Thạch!', '#dc2626');
       state.stones -= 100;
       if (Math.random() > 0.45) {
         const win = 220 + Math.floor(Math.random() * 250);
         addEarned(0, win, 0, 0, 0);
+        spawnBurst(ev.clientX || W/2, ev.clientY || 380, '#fbbf24', 28);
+        showFloatText(ev, `+${win} Thạch!`, '#d97706');
         document.getElementById('casinoLog').innerHTML = `✨ Bổ trúng Linh Ngọc! Nhận <b>+${win} Linh Thạch</b>!`;
       } else {
         renderStats();
+        showFloatText(ev, '🪨 Đá cuội!', '#64748b');
         document.getElementById('casinoLog').innerHTML = `🪨 Toàn đá cuội trắng bóc, mất 100 Thạch!`;
       }
     }
 
-    function doPetUpgrade() {
-      if (state.stones < 150) return alert('Cần 150 Linh Thạch!');
+    function doPetUpgrade(ev) {
+      if (state.stones < 150) return showFloatText(ev, 'Thiếu 150 Thạch!', '#dc2626');
       state.stones -= 150;
       addEarned(120, 0, 0, 0, 0);
+      spawnBurst(ev.clientX || W/2, ev.clientY || 380, '#818cf8', 20);
+      showFloatText(ev, '+120 Tu Vi', '#4f46e5');
       document.getElementById('casinoLog').innerHTML = `🦊 Cho Linh Thú ăn đan dược, chiến lực chủ nhân tăng mạnh (+120 Tu Vi)!`;
     }
 
-    // --- TAB 5: DONATE ---
+    // ================= [TAB 5: DONATE] =================
     function selectDonate(tier) {
       document.getElementById('donateBox').innerHTML =
-        `<div style="background:#f8fafc; padding:10px; border-radius:12px; border:1px solid #cbd5e1;">
+        `<div style="background:#f8fafc; padding:11px; border-radius:14px; border:1px solid #cbd5e1; line-height:1.5;">
           💖 Cảm ơn tấm lòng của <b>${state.name}</b> (Mức <b>${tier.toUpperCase()}</b>)!<br>
           • <b>Chuyển khoản:</b> <code>${state.donateInfo}</code><br>
           • <b>Nội dung:</b> <code>UNGHO BOT ${tier.toUpperCase()} ${state.name}</code>
@@ -612,13 +892,12 @@
     }
 
     renderStats();
-    // Khởi tạo sẵn bàn cờ 5x5 hiển thị
     (function prefillGrid() {
       const grid = document.getElementById('dungeonGrid');
       for (let i = 0; i < 25; i++) {
         const c = document.createElement('div');
-        c.className = 'cell'; c.innerText = '?';
-        c.onclick = () => alert('Hãy bấm nút "Mở Bản Đồ Mới (-30 Thạch)" bên dưới để bắt đầu!');
+        c.className = 'cell'; c.innerHTML = '<span>?</span>';
+        c.onclick = (e) => showFloatText(e, 'Bấm Mở Bản Đồ Mới!', '#4f46e5');
         grid.appendChild(c);
       }
     })();
