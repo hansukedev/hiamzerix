@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Thiên Đạo Tu Tiên Giới - Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: rgba(255, 255, 255, 0.85);
+      --border: rgba(255, 255, 255, 0.9);
+      --text: #1c1e26;
+      --sub: #6b7280;
+      --accent: #4f46e5;
+      --gold: #d97706;
+      --danger: #dc2626;
+      --success: #059669;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; }
+    body {
+      background: linear-gradient(135deg, #e0e7ff 0%, #f8fafc 50%, #fef3c7 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px;
+      padding-bottom: 85px;
+    }
+    .glass {
+      background: var(--card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      margin-bottom: 12px;
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; }
+    .badge {
+      background: linear-gradient(90deg, #4f46e5, #7c3aed);
+      color: #fff; font-size: 11px; font-weight: 700;
+      padding: 4px 10px; border-radius: 99px;
+    }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .stat-box { background: rgba(241, 245, 249, 0.8); padding: 10px 8px; border-radius: 14px; text-align: center; }
+    .stat-val { font-size: 15px; font-weight: 800; color: var(--accent); }
+    .stat-lbl { font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+    /* Thanh canh lửa Luyện Đan */
+    .alchemy-bar-wrap {
+      position: relative; width: 100%; height: 28px; background: #e2e8f0;
+      border-radius: 99px; overflow: hidden; margin: 14px 0;
+    }
+    .alchemy-sweetspot {
+      position: absolute; left: 58%; width: 20%; height: 100%;
+      background: rgba(16, 185, 129, 0.35); border-left: 2px dashed #059669; border-right: 2px dashed #059669;
+    }
+    .alchemy-cursor {
+      position: absolute; left: 0%; top: 0; width: 6px; height: 100%;
+      background: #ef4444; border-radius: 4px; transition: left 0.05s linear;
+    }
+
+    /* Bàn cờ Bí Cảnh 5x5 */
+    .grid-5x5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+    .cell {
+      aspect-ratio: 1; background: #e2e8f0; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.15s;
+    }
+    .cell.open { background: #fff; box-shadow: inset 0 0 0 1px #cbd5e1; }
+
+    .btn {
+      width: 100%; border: none; border-radius: 14px; padding: 13px;
+      font-size: 14px; font-weight: 700; color: #fff; cursor: pointer;
+      background: linear-gradient(90deg, #4f46e5, #6366f1);
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-gold { background: linear-gradient(90deg, #d97706, #f59e0b); box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25); }
+
+    /* Bottom Nav */
+    .nav {
+      position: fixed; bottom: 12px; left: 14px; right: 14px;
+      background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(20px);
+      border-radius: 20px; display: flex; justify-content: space-around;
+      padding: 8px 4px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    .nav-item { flex: 1; text-align: center; font-size: 11px; color: var(--sub); font-weight: 600; cursor: pointer; padding: 4px; }
+    .nav-item.active { color: var(--accent); }
+    .nav-icon { font-size: 18px; display: block; margin-bottom: 2px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .code-box {
+      background: #1e293b; color: #38bdf8; padding: 10px; border-radius: 12px;
+      font-family: monospace; font-size: 13px; text-align: center; margin-top: 10px; word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hồ Sơ Nhân Vật -->
+  <div class="glass">
+    <div class="header">
+      <div>
+        <h3 id="pName">Đạo Hữu Vô Danh</h3>
+        <span style="font-size:12px; color:var(--sub)" id="pRoot">Linh Căn: Đang cảm ứng...</span>
+      </div>
+      <span class="badge" id="pRealm">Phàm Nhân</span>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-val" id="pExp">0</div><div class="stat-lbl">Tu Vi</div></div>
+      <div class="stat-box"><div class="stat-val" style="color:var(--gold)" id="pStones">0</div><div class="stat-lbl">Linh Thạch</div></div>
+      <div class="stat-box"><div class="stat-val" style="color:var(--success)" id="pTower">Tầng 1</div><div class="stat-lbl">Tháp Thí Luyện</div></div>
+    </div>
+  </div>
+
+  <!-- TAB 1: LÒ LUYỆN ĐAN CANH LỬA -->
+  <div id="tab-alchemy" class="tab active">
+    <div class="glass">
+      <h4>⚗️ Đỉnh Luyện Đan Thái Cổ</h4>
+      <p style="font-size:12px; color:var(--sub); margin-top:4px;">Bấm <b>Khai Lò</b>, canh kim chạy đúng vào <b>vùng xanh</b> rồi bấm <b>Thu Đan</b> để luyện thành Cực Phẩm Linh Đan!</p>
+      <div class="alchemy-bar-wrap">
+        <div class="alchemy-sweetspot"></div>
+        <div class="alchemy-cursor" id="alcCursor"></div>
+      </div>
+      <button class="btn" id="alcBtn" onclick="toggleAlchemy()">🔥 Khai Lò Luyện Đan</button>
+      <div id="alcResult" style="margin-top:10px; font-size:13px; text-align:center;"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: BÍ CẢNH 5X5 -->
+  <div id="tab-dungeon" class="tab">
+    <div class="glass">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h4>🗺️ Bí Cảnh Sương Mù 5x5</h4>
+        <span style="font-size:12px; font-weight:700; color:var(--accent)" id="dngMoves">Lượt mở: 5</span>
+      </div>
+      <div class="grid-5x5" id="dungeonGrid"></div>
+      <div id="dngResult" style="margin-top:10px; font-size:13px; text-align:center;"></div>
+      <button class="btn btn-gold" style="margin-top:10px;" onclick="initDungeon()">🔄 Mở Bí Cảnh Mới</button>
+    </div>
+  </div>
+
+  <!-- TAB 3: ĐỔ THẠCH -->
+  <div id="tab-casino" class="tab">
+    <div class="glass" style="text-align:center;">
+      <h4>💎 Phường Đổ Thạch Thái Cổ</h4>
+      <p style="font-size:12px; color:var(--sub); margin:6px 0 14px;">Chọn 1 trong 3 khối nguyên thạch bên dưới để cắt đá tìm Dị Hỏa!</p>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
+        <div class="stat-box" style="padding:18px 8px; cursor:pointer;" onclick="cutStone(1)">🪨<br><b style="font-size:12px;">Đá Huyền Thiết</b></div>
+        <div class="stat-box" style="padding:18px 8px; cursor:pointer;" onclick="cutStone(2)">🪨<br><b style="font-size:12px;">Đá Phỉ Thúy</b></div>
+        <div class="stat-box" style="padding:18px 8px; cursor:pointer;" onclick="cutStone(3)">🪨<br><b style="font-size:12px;">Đá Hỗn Độn</b></div>
+      </div>
+      <div id="stoneResult" style="margin-top:12px; font-size:13px;"></div>
+    </div>
+  </div>
+
+  <!-- Thanh điều hướng dưới đáy -->
+  <div class="nav">
+    <div class="nav-item active" onclick="switchTab('alchemy', this)"><span class="nav-icon">⚗️</span>Luyện Đan</div>
+    <div class="nav-item" onclick="switchTab('dungeon', this)"><span class="nav-icon">🗺️</span>Bí Cảnh 5x5</div>
+    <div class="nav-item" onclick="switchTab('casino', this)"><span class="nav-icon">💎</span>Đổ Thạch</div>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    // Đọc dữ liệu nhân vật truyền từ Bot qua URL (?d=Base64)
+    const params = new URLSearchParams(window.location.search);
+    let userData = { id: '0', name: 'Đạo Hữu', root: 'Ngũ Hành Linh Căn', realm: 'Phàm Nhân', exp: 0, stones: 200, tower: 1 };
+    if (params.get('d')) {
+      try {
+        userData = JSON.parse(decodeURIComponent(escape(atob(params.get('d')))));
+      } catch (e) {}
+    }
+
+    document.getElementById('pName').innerText = userData.name;
+    document.getElementById('pRoot').innerText = 'Linh Căn: ' + userData.root;
+    document.getElementById('pRealm').innerText = userData.realm;
+    document.getElementById('pExp').innerText = Number(userData.exp).toLocaleString();
+    document.getElementById('pStones').innerText = Number(userData.stones).toLocaleString();
+    document.getElementById('pTower').innerText = 'Tầng ' + userData.tower;
+
+    function switchTab(name, el) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      el.classList.add('active');
+    }
+
+    // Sinh mã đồng bộ thưởng về Bot (/claim MÃ_XÁC_THỰC)
+    function makeClaimCode(type, value) {
+      const raw = `${userData.id}|${type}|${value}|${Math.floor(Date.now() / 60000)}`;
+      const token = btoa(raw).replace(/=/g, '');
+      return `/claim ${token}`;
+    }
+
+    // 1. Logic Luyện Đan
+    let alcRunning = false, alcPos = 0, alcDir = 1, alcTimer = null;
+    function toggleAlchemy() {
+      const btn = document.getElementById('alcBtn');
+      const res = document.getElementById('alcResult');
+      if (!alcRunning) {
+        alcRunning = true;
+        alcPos = 0;
+        btn.innerText = '💊 THU ĐAN NGAY!';
+        btn.classList.add('btn-gold');
+        res.innerHTML = '';
+        alcTimer = setInterval(() => {
+          alcPos += alcDir * 3.5;
+          if (alcPos >= 96) { alcPos = 96; alcDir = -1; }
+          if (alcPos <= 0) { alcPos = 0; alcDir = 1; }
+          document.getElementById('alcCursor').style.left = alcPos + '%';
+        }, 30);
+      } else {
+        alcRunning = false;
+        clearInterval(alcTimer);
+        btn.innerText = '🔥 Khai Lò Luyện Đan';
+        btn.classList.remove('btn-gold');
+        if (alcPos >= 58 && alcPos <= 78) {
+          const cmd = makeClaimCode('PILL', 1);
+          res.innerHTML = `<b style="color:var(--success)">🎉 ĐAN THÀNH CỰC PHẨM!</b><br>Copy lệnh dưới dán vào Group để nhận +1 Linh Đan:<div class="code-box" onclick="copyText('${cmd}')">${cmd}</div>`;
+        } else {
+          res.innerHTML = `<b style="color:var(--danger)">💥 NỔ LÒ!</b> Canh lệch lửa rồi, thử lại nhé!`;
+        }
+      }
+    }
+
+    // 2. Logic Bí Cảnh 5x5
+    let movesLeft = 5, dngLoot = 0;
+    function initDungeon() {
+      movesLeft = 5; dngLoot = 0;
+      document.getElementById('dngMoves').innerText = 'Lượt mở: 5';
+      document.getElementById('dngResult').innerHTML = '';
+      const grid = document.getElementById('dungeonGrid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 25; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.innerText = '?';
+        cell.onclick = function() {
+          if (cell.classList.contains('open') || movesLeft <= 0) return;
+          cell.classList.add('open');
+          movesLeft--;
+          document.getElementById('dngMoves').innerText = 'Lượt mở: ' + movesLeft;
+          const r = Math.random();
+          if (r > 0.35) {
+            const gain = 40 + Math.floor(Math.random() * 60);
+            dngLoot += gain;
+            cell.innerText = '💎';
+          } else {
+            cell.innerText = '👹';
+          }
+          if (movesLeft === 0) {
+            const cmd = makeClaimCode('STONE', dngLoot || 50);
+            document.getElementById('dngResult').innerHTML = `<b>Hoàn tất thám hiểm!</b> Thu được <b>+${dngLoot || 50} Linh Thạch</b>:<div class="code-box" onclick="copyText('${cmd}')">${cmd}</div>`;
+          }
+        };
+        grid.appendChild(cell);
+      }
+    }
+    initDungeon();
+
+    // 3. Logic Đổ Thạch
+    let stoneCooldown = false;
+    function cutStone(idx) {
+      if (stoneCooldown) return;
+      stoneCooldown = true;
+      setTimeout(() => stoneCooldown = false, 3000);
+      const res = document.getElementById('stoneResult');
+      const r = Math.random();
+      if (r > 0.4) {
+        const win = r > 0.85 ? 300 : 120;
+        const cmd = makeClaimCode('STONE', win);
+        res.innerHTML = `<b style="color:var(--success)">✨ Cắt trúng Linh Ngọc (+${win} Thạch)!</b><div class="code-box" onclick="copyText('${cmd}')">${cmd}</div>`;
+      } else {
+        res.innerHTML = `<b style="color:var(--sub)">🪨 Toàn đá cuội trắng bóc! Chờ 3s chọn cục khác.</b>`;
+      }
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt);
+      tg.showAlert('Đã copy lệnh: ' + txt + '\nHãy dán vào Group để nhận thưởng!');
+    }
+  </script>
+</body>
+</html>
