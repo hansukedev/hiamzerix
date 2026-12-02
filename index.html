@@ -92,7 +92,6 @@
     @keyframes hammerHit { 0% { transform: rotate(0deg); } 40% { transform: rotate(-35deg); } 80% { transform: rotate(15deg); } 100% { transform: rotate(0deg); } }
     @keyframes shake { 10%, 90% { transform: translate3d(-2px, 0, 0); } 20%, 80% { transform: translate3d(4px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-6px, 0, 0); } 40%, 60% { transform: translate3d(6px, 0, 0); } }
 
-    /* Chữ bay nổi (+Tu Vi, -HP) */
     .float-num {
       position: fixed; font-weight: 900; font-size: 16px; pointer-events: none; z-index: 70;
       text-shadow: 0 2px 8px rgba(0,0,0,0.25);
@@ -142,7 +141,7 @@
       font-size: 13px; margin-top: 8px; outline: none; background: rgba(255,255,255,0.95);
     }
 
-    /* Nút Đồng Bộ Gọn Đẹp (Ẩn hoàn toàn chuỗi /claim Base64) */
+    /* Thanh đồng bộ gọn đẹp */
     .sync-card {
       background: linear-gradient(135deg, #1e1b4b, #312e81);
       color: #fff; border-radius: 18px; padding: 12px 14px;
@@ -207,7 +206,7 @@
     </div>
   </div>
 
-  <!-- Thanh Đồng Bộ Gọn Gàng (Không lộ lệnh / chuỗi mã hóa) -->
+  <!-- Thanh Đồng Bộ Gọn Gàng -->
   <div class="sync-card" id="syncCard">
     <div>
       <div style="font-size:12px; font-weight:800; color:#fbbf24;">✨ Chiến Lợi Phẩm Chờ Nhận</div>
@@ -266,7 +265,7 @@
     </div>
   </div>
 
-  <!-- TAB 3: LÒ LUYỆN (CANH ĐÚNG 2 - 5 PHÚT NHƯ BOT) -->
+  <!-- TAB 3: LÒ LUYỆN -->
   <div id="tab-craft" class="tab">
     <div class="glass">
       <div class="header">
@@ -394,7 +393,10 @@
 
   <script>
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg) tg.expand();
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
 
     // ================= [PARTICLE & VFX ENGINE] =================
     const canvas = document.getElementById('fxCanvas');
@@ -404,7 +406,6 @@
     window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
 
     const particles = [];
-    // Hạt linh khí bay nền nhẹ nhàng
     for (let i = 0; i < 24; i++) {
       particles.push({
         x: Math.random() * W, y: Math.random() * H,
@@ -472,26 +473,34 @@
     }
     loopFx();
 
-    // ================= [GAME STATE & BOT SYNC] =================
+    // ================= [GAME STATE & IN-APP START_PARAM SYNC] =================
     const REALMS = ['Phàm Nhân','Luyện Khí Tầng 1','Luyện Khí Tầng 5','Luyện Khí Đỉnh Phong','Trúc Cơ Sơ Kỳ','Trúc Cơ Viên Mãn','Kim Đan Sơ Kỳ','Kim Đan Đại Viên Mãn','Nguyên Anh Kỳ','Hóa Thần Kỳ','Luyện Hư Kỳ','Đại Thừa Đỉnh Phong','Độ Kiếp Chân Tiên'];
 
     const params = new URLSearchParams(window.location.search);
+    // Ưu tiên lấy dữ liệu từ startapp (in-app t.me/zerixcom_bot/tutien?startapp=...)
+    const rawStartParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param)
+      ? tg.initDataUnsafe.start_param
+      : (params.get('tgWebAppStartParam') || params.get('d'));
+
     let state = {
-      id: '0', name: 'Đạo Hữu', root: 'Ngũ Hành Linh Căn',
+      id: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? String(tg.initDataUnsafe.user.id) : '0',
+      name: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.first_name : 'Đạo Hữu',
+      root: 'Ngũ Hành Linh Căn',
       realmIdx: 0, exp: 0, stones: 200, herbs: 2, ores: 1, pills: 0,
       tower: 1, hp: 100, maxHp: 100, weapon: 'Kiếm Gỗ Đào +0',
       runes: ['[Lôi]', '[Huyết]'], alchemy: null,
       donateInfo: 'MB Bank: 0123456789 - TRAN VAN SANG'
     };
 
-    if (params.get('d')) {
+    if (rawStartParam) {
       try {
-        const parsed = JSON.parse(decodeURIComponent(escape(atob(params.get('d')))));
+        let stdB64 = rawStartParam.replace(/-/g, '+').replace(/_/g, '/');
+        while (stdB64.length % 4 !== 0) stdB64 += '=';
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(stdB64))));
         Object.assign(state, parsed);
       } catch (e) {}
     }
 
-    // Khôi phục lò luyện đan đang nung dở từ localStorage nếu thoát app mở lại
     const savedAlc = localStorage.getItem('tutien_alc_' + state.id);
     if (!state.alchemy && savedAlc) {
       try { state.alchemy = JSON.parse(savedAlc); } catch (e) {}
@@ -526,7 +535,6 @@
       document.getElementById('hpText').innerText = '❤️ HP: ' + state.hp + ' / ' + state.maxHp;
     }
 
-    // Ẩn hoàn toàn chuỗi lệnh /claim, chỉ hiển thị thanh tổng kết + nút 1 chạm
     function updateSyncCard() {
       if (earned.exp === 0 && earned.stones === 0 && earned.pills === 0 && earned.ores === 0) return;
       document.getElementById('syncCard').style.display = 'flex';
@@ -538,16 +546,15 @@
       const token = btoa(raw).replace(/=/g, '');
       const secretCmd = '/claim ' + token;
 
-      // Copy âm thầm vào bộ nhớ đệm (không hiển thị chuỗi token ra màn hình)
       if (navigator.clipboard) navigator.clipboard.writeText(secretCmd).catch(() => {});
 
-      // Nếu mở qua nút WebApp trực tiếp có thể dùng sendData, còn mở từ Group thì báo dán vào khung chat
-      if (tg && typeof tg.sendData === 'function' && tg.initDataUnsafe && tg.initDataUnsafe.chat_type === 'sender') {
-        tg.sendData(secretCmd);
+      const msg = '✅ Đã đóng gói toàn bộ chiến lợi phẩm!\n\n👉 Hãy vuốt đóng Mini App này và bấm DÁN (Paste) vào khung chat Group để nhận thưởng vào nhân vật!';
+      if (tg) {
+        tg.showAlert(msg, () => {
+          tg.close();
+        });
       } else {
-        const msg = '✅ Đã đóng gói toàn bộ chiến lợi phẩm!\n\n👉 Hãy đóng cửa sổ này và bấm DÁN (Paste) vào khung chat Group để cộng thẳng vào nhân vật!';
-        if (tg) tg.showAlert(msg);
-        else alert(msg);
+        alert(msg);
       }
     }
 
@@ -675,7 +682,7 @@
       }
     }
 
-    // ================= [TAB 3: LÒ LUYỆN ĐAN THỜI GIAN THỰC 2-5 PHÚT] =================
+    // ================= [TAB 3: LÒ LUYỆN ĐAN 2-5 PHÚT] =================
     function startAlchemyReal(ev) {
       if (state.alchemy) {
         showFloatText(ev, 'Lò đang đỏ lửa!', '#d97706');
@@ -687,7 +694,6 @@
       }
       state.herbs--;
       const now = Date.now();
-      // Chuẩn 100% luật của bot: 2 phút (120s) tới 5 phút (300s)
       state.alchemy = {
         startTime: now,
         readyTime: now + 2 * 60 * 1000,
@@ -729,7 +735,6 @@
       document.getElementById('alcLog').innerHTML = `<b style="color:var(--success)">💊 ĐAN THÀNH CỰC PHẨM! Thu hoạch +1 Tụ Khí Linh Đan!</b>`;
     }
 
-    // Vòng lặp cập nhật đồng hồ & thanh lửa Luyện Đan mỗi giây
     setInterval(() => {
       const badge = document.getElementById('alcTimerBadge');
       const fill = document.getElementById('alcProgressFill');
@@ -745,7 +750,7 @@
       }
 
       const now = Date.now();
-      const totalSpan = 5 * 60 * 1000; // 300s
+      const totalSpan = 5 * 60 * 1000;
       const elapsed = Math.max(0, now - state.alchemy.startTime);
       const pct = Math.min(100, (elapsed / totalSpan) * 100);
       fill.style.width = pct + '%';
