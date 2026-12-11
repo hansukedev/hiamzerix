@@ -2,1110 +2,906 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Thiên Đạo Tu Tiên Giới v11.0</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tài Xỉu MD5 Online</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
-    :root {
-      --bg1: #eef2ff;
-      --bg2: #f8fafc;
-      --bg3: #fef3c7;
-      --card: rgba(255, 255, 255, 0.84);
-      --border: rgba(255, 255, 255, 0.95);
-      --text: #0f172a;
-      --sub: #64748b;
-      --accent: #4f46e5;
-      --accent2: #7c3aed;
-      --gold: #d97706;
-      --danger: #dc2626;
-      --success: #059669;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; user-select: none; }
     body {
-      background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 48%, var(--bg3) 100%);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 12px;
-      padding-bottom: 92px;
-      overflow-x: hidden;
-      position: relative;
-    }
-    #fxCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
-    .flash-overlay { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 60; transition: opacity 0.14s ease; }
-
-    /* iOS Dynamic Island Notification Toast */
-    .ios-island {
-      position: fixed; top: 10px; left: 50%;
-      transform: translate(-50%, -90px) scale(0.85);
-      background: rgba(15, 23, 42, 0.94);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      color: #f8fafc; padding: 10px 18px; border-radius: 99px;
-      font-size: 12px; font-weight: 700; z-index: 9999;
-      display: flex; align-items: center; gap: 8px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
-      opacity: 0; pointer-events: none; max-width: 90vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .ios-island.show { transform: translate(-50%, 0) scale(1); opacity: 1; }
-
-    /* Màn hình khóa chống vào ké link */
-    .lock-screen {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96);
-      backdrop-filter: blur(24px); z-index: 99999; color: #fff;
-      display: none; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; padding: 28px;
+      margin: 0; padding: 14px; background: #090d16; color: #e2e8f0;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
     }
 
-    .glass {
-      background: var(--card); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--border); border-radius: 22px; padding: 14px;
-      box-shadow: 0 8px 26px rgba(15, 23, 42, 0.05); margin-bottom: 11px; position: relative; z-index: 2;
+    /* THANH KẾT NỐI P2P */
+    .conn-bar {
+      width: 100%; max-width: 840px; background: #161f33; border: 1px solid #2a3958;
+      border-radius: 12px; padding: 10px 14px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 10px; font-size: 13px;
     }
-    .header { display: flex; justify-content: space-between; align-items: center; }
-    .badge { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
-    .sync-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(16, 185, 129, 0.12); color: var(--success); font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 99px; border: 1px solid rgba(16, 185, 129, 0.25); cursor: pointer; }
-    .hp-bar-bg { width: 100%; height: 8px; background: rgba(203, 213, 225, 0.6); border-radius: 99px; overflow: hidden; margin-top: 8px; }
-    .hp-bar-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #10b981); transition: width 0.3s ease; }
-
-    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
-    .stat-box { background: rgba(241, 245, 249, 0.88); padding: 8px 4px; border-radius: 14px; text-align: center; border: 1px solid rgba(255,255,255,0.8); }
-    .stat-val { font-size: 13px; font-weight: 800; color: var(--accent); }
-    .stat-lbl { font-size: 10px; color: var(--sub); margin-top: 2px; }
-
-    .art-stage {
-      width: 100%; height: 142px; border-radius: 18px;
-      background: radial-gradient(circle at center, #312e81 0%, #1e1b4b 100%);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      position: relative; overflow: hidden; margin: 10px 0; color: #fff;
-      box-shadow: inset 0 0 22px rgba(0,0,0,0.4);
+    .conn-bar input {
+      background: #0b1120; border: 1px solid #334155; color: #facc15; font-weight: 700;
+      padding: 6px 10px; border-radius: 6px; outline: none; width: 165px; text-transform: uppercase;
     }
-    .art-stage.fire { background: radial-gradient(circle at bottom, #991b1b 0%, #450a0a 100%); }
-    .art-stage.forge { background: radial-gradient(circle at center, #78350f 0%, #27272a 100%); }
-    .art-stage.boss { background: radial-gradient(circle at center, #7f1d1d 0%, #09090b 100%); }
-    .art-stage.soul { background: radial-gradient(circle at center, #4c1d95 0%, #0f172a 100%); }
-
-    .spin-slow { animation: spin 16s linear infinite; transform-origin: center; will-change: transform; }
-    .spin-rev { animation: spinRev 10s linear infinite; transform-origin: center; will-change: transform; }
-    .pulse-glow { animation: pulseGlow 2.2s ease-in-out infinite; }
-    .flame-dance { animation: flameDance 0.6s ease-in-out infinite alternate; transform-origin: bottom center; }
-    .hammer-hit { animation: hammerHit 0.35s ease; transform-origin: 80% 80%; }
-    .screen-shake { animation: shake 0.38s cubic-bezier(.36,.07,.19,.97) both; }
-
-    @keyframes spin { 100% { transform: rotate(360deg); } }
-    @keyframes spinRev { 100% { transform: rotate(-360deg); } }
-    @keyframes pulseGlow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
-    @keyframes flameDance { 0% { transform: scaleY(0.92) skewX(-3deg); } 100% { transform: scaleY(1.1) skewX(3deg); } }
-    @keyframes hammerHit { 0% { transform: rotate(0deg); } 40% { transform: rotate(-35deg); } 80% { transform: rotate(15deg); } 100% { transform: rotate(0deg); } }
-    @keyframes shake { 10%, 90% { transform: translate3d(-2px, 0, 0); } 20%, 80% { transform: translate3d(4px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-6px, 0, 0); } 40%, 60% { transform: translate3d(6px, 0, 0); } }
-
-    .float-num {
-      position: fixed; font-weight: 900; font-size: 15px; pointer-events: none; z-index: 70;
-      text-shadow: 0 2px 8px rgba(0,0,0,0.22);
-      animation: floatUp 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .conn-btn {
+      background: #2563eb; color: #fff; border: none; padding: 7px 12px;
+      border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 12px;
     }
-    @keyframes floatUp {
-      0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.85); }
-      20% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.08); }
-      100% { opacity: 0; transform: translate3d(0, -52px, 0) scale(0.95); }
+    .conn-btn.admin-mode { background: #e11d48; }
+    .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; margin-right: 6px; }
+    .status-dot.wait { background: #facc15; }
+    .status-dot.ok { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+
+    .main-wrap {
+      display: flex; gap: 16px; justify-content: center; align-items: flex-start; flex-wrap: wrap; width: 100%;
     }
 
-    .timer-track { width: 100%; height: 14px; background: rgba(255,255,255,0.2); border-radius: 99px; overflow: hidden; margin-top: 8px; position: relative; }
-    .timer-zone { position: absolute; left: 40%; width: 60%; height: 100%; background: rgba(16, 185, 129, 0.35); border-left: 2px solid #34d399; }
-    .timer-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #10b981); transition: width 0.5s linear; }
-
-    .grid-5x5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 10px; perspective: 600px; }
-    .cell {
-      aspect-ratio: 1; background: linear-gradient(145deg, #6366f1, #4338ca); border-radius: 13px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 18px; color: rgba(255,255,255,0.85); font-weight: 800; cursor: pointer;
-      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.22);
-      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s;
+    /* BÀN TÀI XỈU */
+    .game-board {
+      width: 480px; max-width: 100%; background: #161f33; border: 1px solid #2a3958;
+      border-radius: 16px; padding: 18px; box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+      display: flex; flex-direction: column; gap: 14px;
     }
-    .cell.open { background: #fff; color: var(--text); transform: rotateY(180deg); box-shadow: inset 0 0 0 1.5px #cbd5e1; }
-    .cell.open span { transform: rotateY(-180deg); display: inline-block; }
+    .game-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2a3958; padding-bottom: 10px; }
+    .session-id { font-weight: 800; color: #38bdf8; font-size: 15px; }
+    .balance-box { background: #0b1120; padding: 6px 14px; border-radius: 99px; font-size: 13px; color: #facc15; font-weight: 700; border: 1px solid #334155; }
 
-    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .btn-tri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-    .btn {
-      width: 100%; border: none; border-radius: 14px; padding: 11px 8px;
-      font-size: 12.5px; font-weight: 700; color: #fff; cursor: pointer;
-      background: linear-gradient(135deg, var(--accent), #6366f1);
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);
-      transition: transform 0.12s;
+    .md5-box {
+      background: #0b1120; border: 1px dashed #3b4d71; border-radius: 10px;
+      padding: 10px; font-size: 12px; display: flex; flex-direction: column; gap: 6px;
     }
-    .btn:active { transform: scale(0.96); }
-    .btn-gold { background: linear-gradient(135deg, #d97706, #f59e0b); }
-    .btn-red { background: linear-gradient(135deg, #dc2626, #ef4444); }
-    .btn-green { background: linear-gradient(135deg, #059669, #10b981); }
-    .btn-purple { background: linear-gradient(135deg, #6d28d9, #8b5cf6); }
+    .md5-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .md5-label { color: #94a3b8; white-space: nowrap; }
+    .md5-val {
+      font-family: monospace; color: #4ade80; background: #161f33;
+      padding: 4px 8px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+    }
+    .md5-val.raw { color: #fbbf24; }
+    .copy-btn { background: #2a3958; color: #fff; border: none; border-radius: 5px; padding: 4px 10px; cursor: pointer; font-size: 11px; font-weight: 600; }
 
-    input.inp {
-      width: 100%; padding: 11px 12px; border-radius: 13px; border: 1px solid #cbd5e1;
-      font-size: 13px; margin-top: 8px; outline: none; background: rgba(255,255,255,0.95);
+    .arena {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: radial-gradient(circle at center, #1e293b 0%, #0b1120 100%);
+      padding: 18px 12px; border-radius: 14px; border: 1px solid #2a3958; position: relative;
+    }
+    .bet-side {
+      flex: 1; text-align: center; padding: 14px 8px; border-radius: 12px;
+      background: rgba(30, 41, 59, 0.7); border: 2px solid transparent; cursor: pointer; transition: 0.15s;
+    }
+    .bet-side.tai.active { border-color: #f59e0b; background: rgba(245, 158, 11, 0.15); }
+    .bet-side.xiu.active { border-color: #6366f1; background: rgba(99, 102, 241, 0.15); }
+    .bet-title { font-size: 22px; font-weight: 900; }
+    .tai .bet-title { color: #f59e0b; }
+    .xiu .bet-title { color: #818cf8; }
+    .bet-total { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    .my-bet { font-size: 12px; color: #4ade80; margin-top: 6px; font-weight: 700; min-height: 16px; }
+
+    /* ĐĨA & BÁT NẶN */
+    .plate-area {
+      width: 150px; height: 150px; border-radius: 50%; flex-shrink: 0;
+      background: radial-gradient(circle at 30% 30%, #475569, #1e293b);
+      border: 4px solid #64748b; box-shadow: inset 0 4px 12px rgba(0,0,0,0.8), 0 8px 20px rgba(0,0,0,0.6);
+      position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    }
+    .dice-container { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; width: 96px; z-index: 1; }
+    .die {
+      width: 34px; height: 34px; background: #ffffff; color: #0f172a;
+      border-radius: 8px; display: flex; justify-content: center; align-items: center;
+      font-weight: 900; font-size: 18px;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.5), inset 0 -2px 4px rgba(0,0,0,0.2);
+    }
+    .die.red { color: #dc2626; }
+
+    .bowl-lid {
+      position: absolute; inset: -4px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #cbd5e1 0%, #64748b 45%, #1e293b 100%);
+      border: 3px solid #94a3b8; box-shadow: 0 12px 25px rgba(0,0,0,0.8); z-index: 5;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      cursor: grab; touch-action: none;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .bowl-lid:active { cursor: grabbing; }
+    .bowl-lid.dragging { transition: none; }
+    .bowl-lid.opened { transform: translate(115px, -95px) rotate(25deg) scale(0.75) !important; opacity: 0; pointer-events: none; }
+    .bowl-lid.shaking { animation: shakeBowl 0.14s infinite alternate ease-in-out; }
+
+    @keyframes shakeBowl {
+      0% { transform: translate(-6px, -4px) rotate(-5deg); }
+      50% { transform: translate(6px, 3px) rotate(5deg); }
+      100% { transform: translate(-3px, 6px) rotate(-3deg); }
     }
 
-    .log-list { font-size: 11px; color: var(--sub); line-height: 1.55; margin-top: 6px; max-height: 90px; overflow-y: auto; }
-    .log-list div { border-bottom: 1px dashed rgba(203, 213, 225, 0.6); padding: 3px 0; }
+    .bowl-timer { font-size: 36px; font-weight: 900; color: #0f172a; text-shadow: 0 1px 0 rgba(255,255,255,0.6); }
+    .bowl-hint { font-size: 10px; font-weight: 800; color: #0f172a; background: rgba(255,255,255,0.65); padding: 2px 8px; border-radius: 99px; margin-top: 2px; }
+    .result-banner { margin-top: 8px; font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 99px; z-index: 2; }
 
-    .nav {
-      position: fixed; bottom: 10px; left: 10px; right: 10px;
-      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border-radius: 22px; display: flex; justify-content: space-around;
-      padding: 7px 3px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.95); z-index: 99;
+    .chips { display: flex; gap: 6px; }
+    .chip {
+      flex: 1; background: #2a3958; border: 1px solid #3b507a; color: #fff;
+      padding: 9px 4px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;
     }
-    .nav-item { flex: 1; text-align: center; font-size: 9.5px; color: var(--sub); font-weight: 700; cursor: pointer; padding: 3px 0; transition: color 0.2s, transform 0.2s; }
-    .nav-item.active { color: var(--accent); transform: translateY(-2px); }
-    .nav-icon { font-size: 17px; display: block; margin-bottom: 2px; }
+    .chip:hover { background: #2563eb; }
 
-    .tab { display: none; animation: fadeSlide 0.24s ease; }
-    .tab.active { display: block; }
-    @keyframes fadeSlide { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .history-bar { display: flex; gap: 5px; align-items: center; background: #0b1120; padding: 8px 10px; border-radius: 8px; overflow-x: auto; }
+    .bead { width: 20px; height: 20px; border-radius: 50%; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .bead.T { background: #f59e0b; color: #000; }
+    .bead.X { background: #6366f1; color: #fff; }
 
-    .donate-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-    .donate-pill { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 9px 4px; text-align: center; font-size: 12px; font-weight: 700; cursor: pointer; }
+    /* KHUNG CHAT */
+    .chat-widget {
+      width: 340px; max-width: 100%; height: 520px; background: #161f33; border: 1px solid #2a3958;
+      border-radius: 16px; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .chat-header { padding: 12px 14px; background: #0b1120; border-bottom: 1px solid #2a3958; display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; }
+    .chat-messages { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+    .msg { line-height: 1.4; word-break: break-word; }
+    .msg .user { font-weight: 700; margin-right: 6px; }
+    .msg.vip .user { color: #facc15; }
+    .msg.normal .user { color: #38bdf8; }
+    .msg.toxic .user { color: #fb923c; }
+    .msg.admin .user { color: #f43f5e; }
+    .chat-input { display: flex; border-top: 1px solid #2a3958; background: #0b1120; }
+    .chat-input input { flex: 1; background: transparent; border: none; padding: 12px; color: #fff; outline: none; font-size: 13px; }
+    .chat-input button { background: #2563eb; color: #fff; border: none; padding: 0 14px; cursor: pointer; font-weight: 700; }
+
+    /* ADMIN PANEL */
+    .admin-panel {
+      width: 836px; max-width: 100%; background: #161f33; border: 2px solid #e11d48;
+      border-radius: 16px; padding: 16px; display: none; flex-direction: column; gap: 12px;
+    }
+    .admin-panel.visible { display: flex; }
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .adm-card { background: #0b1120; border: 1px solid #2a3958; border-radius: 10px; padding: 12px; font-size: 13px; display: flex; flex-direction: column; gap: 8px; }
+    .btn-row { display: flex; gap: 6px; }
+    .btn { flex: 1; padding: 9px 8px; border: none; border-radius: 7px; cursor: pointer; font-weight: 800; font-size: 12px; color: #fff; background: #334155; }
+    .btn.active-rand { background: #0284c7; }
+    .btn.active-tai { background: #d97706; }
+    .btn.active-xiu { background: #4f46e5; }
+    .adm-input { background: #161f33; border: 1px solid #334155; color: #fff; padding: 8px; border-radius: 6px; outline: none; width: 100%; }
   </style>
 </head>
-<body id="appBody">
+<body>
 
-  <canvas id="fxCanvas"></canvas>
-  <div class="flash-overlay" id="flashOverlay"></div>
-
-  <!-- iOS Dynamic Island Notification -->
-  <div class="ios-island" id="iosIsland">
-    <span id="islandIcon">🔔</span>
-    <span id="islandText">Thông báo hệ thống</span>
+  <!-- THANH KẾT NỐI P2P -->
+  <div class="conn-bar">
+    <div>
+      <span class="status-dot" id="connDot"></span>
+      <span id="connStatus">Đang khởi tạo P2P...</span>
+    </div>
+    <div id="clientJoinBox" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <input type="text" id="roomCodeInput" placeholder="Mã phòng (VD: TX4829)" />
+      <button class="conn-btn" onclick="manualJoin()">Kết nối bàn</button>
+      <button class="conn-btn admin-mode" onclick="switchToAdmin()">Tôi là Admin</button>
+    </div>
+    <div id="adminRoomBox" style="display:none; gap:8px; align-items:center;">
+      <span>Mã phòng: <strong style="color:#facc15; font-size:15px;" id="myRoomCode">...</strong></span>
+      <button class="conn-btn" onclick="copyRoomLink()">Copy Link Mời Bạn</button>
+    </div>
   </div>
 
-  <!-- Màn hình khóa chống người khác vào ké Mini App của nhau -->
-  <div class="lock-screen" id="lockScreen">
-    <div style="font-size:54px; margin-bottom:14px;">🚫</div>
-    <h2 style="font-size:20px; margin-bottom:8px;">PHONG ẤN THIÊN CƠ</h2>
-    <p style="font-size:13px; color:#cbd5e1; line-height:1.6;">
-      Động phủ này thuộc quyền sở hữu của đạo hữu khác!<br>
-      Hãy quay lại Group và gõ <b>/start</b> để mở bảng điều khiển của riêng ngươi.
-    </p>
-  </div>
+  <!-- BẢNG ĐIỀU KHIỂN ADMIN -->
+  <div class="admin-panel" id="adminPanel">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="color:#f43f5e; font-size:15px;">BẢNG ĐIỀU KHIỂN NHÀ CÁI (SOI CƯỢC & BẺ CẦU)</strong>
+      <span style="font-size:12px; color:#4ade80; font-weight:700;" id="admClientsCount">Client đang trong bàn: 0</span>
+    </div>
+    <div class="admin-grid">
+      <div class="adm-card">
+        <div style="color:#94a3b8; font-weight:700;">SOI TIỀN CƯỢC CỦA CLIENT</div>
+        <div>Số dư của nó: <strong style="color:#facc15;" id="admBal">10,000,000</strong></div>
+        <div>Nó đặt TÀI: <strong style="color:#f59e0b;" id="admTai">0</strong></div>
+        <div>Nó đặt XỈU: <strong style="color:#818cf8;" id="admXiu">0</strong></div>
+        <div>Kết quả gài sẵn: <strong style="color:#4ade80;" id="admNextDice">---</strong></div>
+      </div>
 
-  <!-- Header Hồ Sơ Nhân Vật -->
-  <div class="glass">
-    <div class="header">
-      <div>
-        <div style="display:flex; align-items:center; gap:6px;">
-          <h3 id="pName" style="font-size:16px;">Đạo Hữu Vô Danh</h3>
-          <span class="sync-pill" id="syncBadge" onclick="triggerAutoSync(true)">● Đã Đồng Bộ</span>
+      <div class="adm-card">
+        <div style="color:#94a3b8; font-weight:700;">BẺ CẦU (ĐỔI KẾT QUẢ + MD5 TỨC THÌ)</div>
+        <div class="btn-row">
+          <button id="btnRand" class="btn active-rand" onclick="setRig('RANDOM')">Ngẫu nhiên</button>
+          <button id="btnTai" class="btn" onclick="setRig('TAI')">Ép TÀI</button>
+          <button id="btnXiu" class="btn" onclick="setRig('XIU')">Ép XỈU</button>
         </div>
-        <span style="font-size:11px; color:var(--sub)" id="pRoot">Linh Căn: Ngũ Hành</span>
-      </div>
-      <span class="badge" id="pRealm">Phàm Nhân</span>
-    </div>
-    <div class="hp-bar-bg"><div class="hp-bar-fill" id="hpFill" style="width:100%;"></div></div>
-    <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--sub); margin-top:4px;">
-      <span id="hpText">❤️ HP: 100 / 100</span>
-      <span id="soulText">🔮 Nguyên Thần Lv.1 (+0%)</span>
-    </div>
-    <div class="stats-grid">
-      <div class="stat-box"><div class="stat-val" id="pExp">0</div><div class="stat-lbl">Tu Vi</div></div>
-      <div class="stat-box"><div class="stat-val" style="color:var(--gold)" id="pStones">200</div><div class="stat-lbl">Linh Thạch</div></div>
-      <div class="stat-box"><div class="stat-val" style="color:var(--success)" id="pTower">T.1</div><div class="stat-lbl">Tháp Thí Luyện</div></div>
-      <div class="stat-box"><div class="stat-val" style="color:var(--accent2)" id="pBag">2🌿 1⛏️</div><div class="stat-lbl">Tài Nguyên</div></div>
-    </div>
-  </div>
-
-  <!-- TAB 1: ĐỘNG PHỦ -->
-  <div id="tab-home" class="tab active">
-    <div class="glass">
-      <div class="header">
-        <h4>🧘 Động Phủ Tụ Linh Trận</h4>
-        <span style="font-size:11px; color:var(--success); font-weight:700;" id="afkStatus">💤 Bế quan: Sẵn sàng</span>
-      </div>
-      <div class="art-stage" id="cultivateStage">
-        <svg width="108" height="108" viewBox="0 0 120 120">
-          <circle cx="60" cy="60" r="54" fill="none" stroke="#818cf8" stroke-width="1.5" stroke-dasharray="6 4" class="spin-slow" />
-          <circle cx="60" cy="60" r="44" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 3" class="spin-rev" />
-          <polygon points="60,12 102,84 18,84" fill="none" stroke="#c084fc" stroke-width="1.5" class="spin-slow" />
-          <polygon points="60,108 102,36 18,36" fill="none" stroke="#fbbf24" stroke-width="1.2" class="spin-rev" />
-          <circle cx="60" cy="60" r="18" fill="rgba(129, 140, 248, 0.25)" stroke="#fbbf24" stroke-width="2" class="pulse-glow" />
-          <text x="60" y="66" text-anchor="middle" fill="#fef08a" font-size="17" font-weight="bold">道</text>
-        </svg>
-        <div style="font-size:11px; color:#c7d2fe; margin-top:4px; text-align:center; padding:0 10px;" id="cultivateLog">Linh khí quanh động phủ đang hội tụ...</div>
-      </div>
-
-      <div class="btn-row">
-        <button class="btn" onclick="doCultivate(event)">🧘 Tọa Thiền</button>
-        <button class="btn btn-gold" onclick="doBreakthrough(event)">⚡ Vượt Lôi Kiếp</button>
-      </div>
-      <div class="btn-row">
-        <button class="btn btn-green" onclick="doCheckin(event)">📅 Điểm Danh Ngày</button>
-        <button class="btn" style="background:#334155;" onclick="doFortune(event)">☯️ Gieo Quẻ Thiên Cơ</button>
-      </div>
-    </div>
-
-    <div class="glass">
-      <h4>📜 Nhật Ký Thiên Cơ</h4>
-      <div class="log-list" id="activityLog">
-        <div>• Khai mở Động Phủ, linh khí tự động đồng bộ với Thiên Đạo.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- TAB 2: THÁM HIỂM -->
-  <div id="tab-explore" class="tab">
-    <div class="glass">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h4>🗺️ Bí Cảnh Sương Mù 5x5</h4>
-        <span style="font-size:12px; font-weight:700; color:var(--accent)" id="dngMoves">Lượt mở: 5</span>
-      </div>
-      <div class="grid-5x5" id="dungeonGrid"></div>
-      <div id="dngLog" style="margin-top:8px; font-size:12px; text-align:center; color:var(--sub);">Chạm vào ô sương mù để tìm Đạo Văn & Khoáng Thạch</div>
-      <button class="btn btn-gold" style="margin-top:8px;" onclick="initDungeon(event)">🔄 Mở Bản Đồ Mới (-30 Thạch)</button>
-    </div>
-
-    <div class="glass">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h4>🗼 Tháp Thí Luyện</h4>
-        <span class="badge" id="towerBadge">Tầng 1</span>
-      </div>
-      <p style="font-size:12px; color:var(--sub); margin-top:6px;">Khiêu chiến Thủ Tháp Giả để nhận Linh Thạch & Rương Khoáng Thạch mỗi 5 tầng.</p>
-      <div id="towerLog" style="margin-top:6px; font-size:12px; font-weight:600;"></div>
-      <button class="btn" style="margin-top:8px;" onclick="doTower(event)">⚔️ Khiêu Chiến Tầng Hiện Tại</button>
-    </div>
-  </div>
-
-  <!-- TAB 3: LÒ LUYỆN -->
-  <div id="tab-craft" class="tab">
-    <div class="glass">
-      <div class="header">
-        <h4>⚗️ Đỉnh Luyện Đan (Canh 2–5 Phút)</h4>
-        <span class="badge" style="background:#b45309;" id="alcTimerBadge">Lò Trống</span>
-      </div>
-      <div class="art-stage fire" style="height:120px; padding:0 16px;">
-        <svg width="78" height="78" viewBox="0 0 100 100">
-          <ellipse cx="50" cy="52" rx="32" ry="23" fill="#b45309" stroke="#fbbf24" stroke-width="3" />
-          <rect x="32" y="23" width="36" height="9" rx="4" fill="#d97706" />
-          <path d="M36 86 Q50 62 64 86 Z" fill="#ef4444" class="flame-dance" id="alcFlame" style="opacity:0.2;" />
-          <text x="50" y="57" text-anchor="middle" fill="#fef08a" font-size="15" font-weight="bold">丹</text>
-        </svg>
-        <div class="timer-track">
-          <div class="timer-zone"></div>
-          <div class="timer-fill" id="alcProgressFill"></div>
+        <div style="color:#94a3b8; font-weight:700; margin-top:4px;">BÃO BOT CHAT & CHỬI NHAU</div>
+        <div class="btn-row">
+          <button class="btn" style="background:#d97706;" onclick="burstChat('TAI')">Hô TÀI</button>
+          <button class="btn" style="background:#4f46e5;" onclick="burstChat('XIU')">Hô XỈU</button>
+          <button class="btn" style="background:#e11d48;" onclick="burstChat('FIGHT')">Chửi nhau</button>
         </div>
-        <div style="font-size:10px; color:#fed7aa; margin-top:4px;" id="alcSubText">Ném 1 Linh Thảo vào lò, chờ đủ 2 phút (không quá 5 phút) để thu đan!</div>
       </div>
 
-      <div class="btn-row">
-        <button class="btn btn-gold" onclick="startAlchemyReal(event)">🔥 Khai Lò (1 Thảo)</button>
-        <button class="btn btn-green" onclick="harvestAlchemyReal(event)">💊 Thu Đan</button>
+      <div class="adm-card">
+        <div style="color:#94a3b8; font-weight:700;">BẮN TIN GIẢ DANH BOT</div>
+        <input class="adm-input" type="text" id="fakeNick" placeholder="Tên nick (VD: TayTo99)" />
+        <input class="adm-input" type="text" id="fakeMsg" placeholder="Nội dung hô / chửi..." />
+        <button class="btn" style="background:#2563eb;" onclick="sendFakeBot()">Gửi vào khung chat</button>
       </div>
-      <div id="alcLog" style="margin-top:6px; font-size:12px; text-align:center;"></div>
-    </div>
-
-    <div class="glass">
-      <h4>🔨 Lò Rèn & Cường Hóa Thần Binh</h4>
-      <div class="art-stage forge" style="height:88px;">
-        <svg width="72" height="72" viewBox="0 0 100 100">
-          <rect x="25" y="65" width="50" height="14" rx="4" fill="#52525b" stroke="#a1a1aa" stroke-width="2" />
-          <g id="hammerGroup">
-            <rect x="46" y="20" width="8" height="38" rx="3" fill="#d97706" />
-            <rect x="34" y="14" width="32" height="14" rx="4" fill="#e4e4e7" />
-          </g>
-        </svg>
-      </div>
-      <p style="font-size:12px; color:var(--sub); margin-top:4px; text-align:center;" id="forgeInfo">Vũ khí: Kiếm Gỗ Đào +0</p>
-      <div class="btn-row">
-        <button class="btn btn-gold" onclick="doForgeCraft(event)">⚒️ Đúc Mới (2 Khoáng)</button>
-        <button class="btn btn-red" onclick="doForgeUpgrade(event)">✨ Cường Hóa (+1)</button>
-      </div>
-      <div id="forgeLog" style="margin-top:6px; font-size:12px; text-align:center;"></div>
-    </div>
-
-    <div class="glass">
-      <h4>📜 Tự Chế Công Pháp Độc Quyền</h4>
-      <p style="font-size:12px; color:var(--sub); margin-top:4px;" id="runeInfo">Đạo Văn hiện có: [Lôi], [Huyết]</p>
-      <input class="inp" id="skillNameInp" placeholder="Nhập tên tuyệt kỹ (VD: Hỗn Độn Thần Lôi)..." maxlength="28" />
-      <button class="btn" style="margin-top:8px;" onclick="doCraftSkill(event)">🔥 Dung Hợp Đạo Văn</button>
-      <div id="skillLog" style="margin-top:6px; font-size:12px; text-align:center;"></div>
     </div>
   </div>
 
-  <!-- TAB 4: CHIẾN ĐẤU & TÂM MA THÍ LUYỆN -->
-  <div id="tab-combat" class="tab">
-    <!-- Tính năng mới: Tâm Ma Nội Chiến & Luyện Nguyên Thần -->
-    <div class="glass">
-      <div class="header">
-        <h4>🔮 Tâm Ma Nội Chiến & Nguyên Thần</h4>
-        <span class="badge" style="background:#6d28d9;" id="soulBadge">Hồn Tinh: 0</span>
+  <!-- GIAO DIỆN CHÍNH -->
+  <div class="main-wrap">
+    <div class="game-board">
+      <div class="game-header">
+        <span class="session-id">PHIÊN #<span id="sessionNum">202601</span></span>
+        <span class="balance-box">Số dư: <span id="balanceDisplay">10,000,000</span></span>
       </div>
-      <div class="art-stage soul" id="soulStage" style="height:115px;">
-        <svg width="85" height="85" viewBox="0 0 100 100" class="pulse-glow">
-          <circle cx="50" cy="50" r="38" fill="rgba(139,92,246,0.2)" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5 3" class="spin-slow" />
-          <circle cx="50" cy="50" r="22" fill="#4c1d95" stroke="#f472b6" stroke-width="2" />
-          <text x="50" y="56" text-anchor="middle" fill="#fbcfe8" font-size="16" font-weight="bold">魂</text>
-        </svg>
-        <div style="font-size:11px; color:#ddd6fe;" id="demonStatus">Tâm Ma mang 100% thực lực của chính ngươi!</div>
+
+      <div class="md5-box">
+        <div class="md5-row">
+          <span class="md5-label">MD5 Phiên:</span>
+          <span class="md5-val" id="md5HashDisplay">Chờ đồng bộ từ máy chủ...</span>
+          <button class="copy-btn" onclick="copyText('md5HashDisplay')">Copy</button>
+        </div>
+        <div class="md5-row">
+          <span class="md5-label">Chuỗi gốc:</span>
+          <span class="md5-val raw" id="rawStringDisplay">Đang ẩn (Chờ mở bát...)</span>
+          <button class="copy-btn" onclick="copyText('rawStringDisplay')">Copy</button>
+        </div>
       </div>
-      <div class="btn-tri">
-        <button class="btn btn-purple" onclick="fightInnerDemon('ATTACK', event)">⚔️ Cường Công</button>
-        <button class="btn" onclick="fightInnerDemon('COUNTER', event)">🛡️ Phản Kích</button>
-        <button class="btn btn-gold" onclick="upgradeSoul(event)">✨ Luyện Hồn (3 Tinh)</button>
+
+      <div class="arena">
+        <div class="bet-side tai active" id="sideTai" onclick="selectSide('TAI')">
+          <div class="bet-title">TÀI</div>
+          <div style="font-size:11px; color:#94a3b8;">(11 - 18)</div>
+          <div class="bet-total">Tổng: <span id="totalTai">0</span></div>
+          <div class="my-bet" id="myBetTai"></div>
+        </div>
+
+        <div class="plate-area">
+          <div class="dice-container" id="diceContainer">
+            <div class="die">?</div><div class="die">?</div><div class="die">?</div>
+          </div>
+          <div id="resultBanner"></div>
+          <div class="bowl-lid" id="bowlLid">
+            <div class="bowl-timer" id="bowlTimer">--</div>
+            <div class="bowl-hint" id="bowlHint">CHỜ KẾT NỐI</div>
+          </div>
+        </div>
+
+        <div class="bet-side xiu" id="sideXiu" onclick="selectSide('XIU')">
+          <div class="bet-title">XỈU</div>
+          <div style="font-size:11px; color:#94a3b8;">(3 - 10)</div>
+          <div class="bet-total">Tổng: <span id="totalXiu">0</span></div>
+          <div class="my-bet" id="myBetXiu"></div>
+        </div>
       </div>
-      <div id="soulLog" style="margin-top:6px; font-size:12px; text-align:center;"></div>
+
+      <div class="chips">
+        <button class="chip" onclick="placeBet(100000)">+100K</button>
+        <button class="chip" onclick="placeBet(500000)">+500K</button>
+        <button class="chip" onclick="placeBet(1000000)">+1M</button>
+        <button class="chip" onclick="placeBet(5000000)">+5M</button>
+        <button class="chip" style="background:#dc2626;" onclick="allIn()">ALL-IN</button>
+      </div>
+
+      <div class="history-bar" id="historyBar"></div>
     </div>
 
-    <div class="glass">
-      <div class="header">
-        <h4 id="bossName">🐉 Thượng Cổ Hung Thú</h4>
-        <span class="badge" style="background:var(--danger);" id="bossHpBadge">85,000 HP</span>
+    <div class="chat-widget">
+      <div class="chat-header">
+        <span>Phòng Chat Thế Giới</span>
+        <span style="color:#4ade80; font-size:12px;">● <span id="onlineNum">218</span> online</span>
       </div>
-      <div class="art-stage boss" id="bossStage" style="height:115px;">
-        <svg width="85" height="85" viewBox="0 0 100 100" class="pulse-glow">
-          <circle cx="50" cy="50" r="42" fill="rgba(220,38,38,0.22)" stroke="#ef4444" stroke-width="2" />
-          <path d="M25 65 L35 25 L50 45 L65 25 L75 65 Z" fill="#991b1b" stroke="#fca5a5" stroke-width="2" />
-          <circle cx="40" cy="52" r="4" fill="#fef08a" />
-          <circle cx="60" cy="52" r="4" fill="#fef08a" />
-        </svg>
-        <div style="font-size:11px; color:#fca5a5;">Cẩn thận đòn phản công gây mất HP!</div>
+      <div class="chat-messages" id="chatBox"></div>
+      <div class="chat-input">
+        <input type="text" id="chatInput" placeholder="Gõ chat..." />
+        <button onclick="sendUserChat()">Gửi</button>
       </div>
-      <div class="btn-row">
-        <button class="btn btn-red" onclick="doHitBoss(event)">⚔️ Xuất Chiêu Đánh Boss</button>
-        <button class="btn btn-green" onclick="doHealHp(event)">💚 Hồi Đầy Máu (50 Thạch)</button>
-      </div>
-      <div id="bossLog" style="margin-top:8px; font-size:12px;"></div>
     </div>
-
-    <div class="glass">
-      <h4>💎 Đổ Thạch Cắt Đá & 🦊 Ngự Thú</h4>
-      <div class="btn-row">
-        <button class="btn btn-gold" onclick="doGambleStone(event)">💎 Bổ Đá (100 Thạch)</button>
-        <button class="btn" onclick="doPetUpgrade(event)">🦊 Triệu Hồi / Nuôi Thú</button>
-      </div>
-      <div id="casinoLog" style="margin-top:8px; font-size:12px; text-align:center;"></div>
-    </div>
-  </div>
-
-  <!-- TAB 5: XÃ HỘI & DONATE -->
-  <div id="tab-social" class="tab">
-    <div class="glass">
-      <h4>🏯 Lệnh Nhanh Trong Group</h4>
-      <p style="font-size:12px; color:var(--sub); margin-top:6px; line-height:1.6;">
-        • <b>Đấu Pháp PK:</b> Reply tin nhắn đối thủ gõ <code>/pk</code><br>
-        • <b>Kết Đạo Lữ:</b> Reply người ấy gõ <code>/ketduyen</code><br>
-        • <b>Tặng Linh Thạch:</b> Reply gõ <code>/tang 200</code><br>
-        • <b>Gia Nhập Phái:</b> Gõ <code>/vaophai TênPhái</code> | <b>Giftcode:</b> <code>/code Mã</code>
-      </p>
-    </div>
-
-    <div class="glass">
-      <h4>☕ Ủng Hộ Kinh Phí Duy Trì Server Bot</h4>
-      <p style="font-size:12px; color:var(--sub); margin-top:4px;">Bot phi lợi nhuận (không bán vật phẩm Pay-to-Win). Chọn mức ủng hộ duy trì máy chủ:</p>
-      <div class="donate-grid">
-        <div class="donate-pill" onclick="selectDonate('5k')">☕ 5k</div>
-        <div class="donate-pill" onclick="selectDonate('10k')">🧋 10k</div>
-        <div class="donate-pill" onclick="selectDonate('20k')">🍜 20k</div>
-        <div class="donate-pill" onclick="selectDonate('50k')">🍕 50k</div>
-        <div class="donate-pill" onclick="selectDonate('100k')">🍖 100k</div>
-        <div class="donate-pill" onclick="selectDonate('200k')">🍷 200k</div>
-        <div class="donate-pill" style="grid-column:span 2; color:var(--gold);" onclick="selectDonate('500k')">👑 500k (Trùm Server)</div>
-      </div>
-      <div id="donateBox" style="margin-top:10px; font-size:12px;"></div>
-    </div>
-  </div>
-
-  <!-- TAB 6: THIÊN ĐẠO ADMIN PANEL (CHỈ HIỆN KHI ADMIN MỞ TỪ BOT) -->
-  <div id="tab-admin" class="tab">
-    <div class="glass" style="border: 1.5px solid #f59e0b;">
-      <div class="header">
-        <h4>👑 Thiên Đạo Quyền Năng (Admin)</h4>
-        <span class="badge" style="background:#d97706;">Chí Tôn</span>
-      </div>
-      <p style="font-size:12px; color:var(--sub); margin-top:4px;">Bảng điều khiển đặc quyền chỉ hiển thị cho chủ nhân Thiên Đạo.</p>
-      <div class="btn-row">
-        <button class="btn btn-gold" onclick="adminSelfBuff('STONE', event)">💰 Buff +10,000 Thạch</button>
-        <button class="btn btn-purple" onclick="adminSelfBuff('EXP', event)">⚡ Buff +10,000 Tu Vi</button>
-      </div>
-      <div class="btn-row">
-        <button class="btn btn-green" onclick="adminCopyCmd('/start', event)">🔄 Tạo Lại Bảng Group</button>
-        <button class="btn btn-red" onclick="adminResetLocal(event)">🧹 Xóa Cache Cục Bộ</button>
-      </div>
-      <div id="adminMiniLog" style="margin-top:8px; font-size:12px; color:var(--accent); font-weight:600;"></div>
-    </div>
-  </div>
-
-  <!-- Bottom Navigation -->
-  <div class="nav" id="bottomNav">
-    <div class="nav-item active" onclick="switchTab('home', this)"><span class="nav-icon">🧘</span>Động Phủ</div>
-    <div class="nav-item" onclick="switchTab('explore', this)"><span class="nav-icon">🗺️</span>Thám Hiểm</div>
-    <div class="nav-item" onclick="switchTab('craft', this)"><span class="nav-icon">⚗️</span>Lò Luyện</div>
-    <div class="nav-item" onclick="switchTab('combat', this)"><span class="nav-icon">🐉</span>Chiến Đấu</div>
-    <div class="nav-item" onclick="switchTab('social', this)"><span class="nav-icon">🏯</span>Xã Hội</div>
   </div>
 
   <script>
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
-
-    // ================= [iOS DYNAMIC ISLAND TOAST (CHỐNG SPAM)] =================
-    let islandTimer = null;
-    let lastIslandKey = '';
-    let lastIslandTime = 0;
-
-    function showIslandToast(icon, message) {
-      const now = Date.now();
-      const key = icon + ':' + message;
-      // Chống hiện lặp lại cùng 1 thông báo trong vòng 2.5 giây
-      if (key === lastIslandKey && (now - lastIslandTime < 2500)) return;
-      lastIslandKey = key;
-      lastIslandTime = now;
-
-      const el = document.getElementById('iosIsland');
-      document.getElementById('islandIcon').innerText = icon;
-      document.getElementById('islandText').innerText = message;
-
-      el.classList.remove('show');
-      void el.offsetWidth;
-      el.classList.add('show');
-
-      if (tg && tg.HapticFeedback) {
-        try { tg.HapticFeedback.notificationOccurred('warning'); } catch (e) {}
+    /* ==========================================
+       1. HÀM MD5 THUẦN JAVASCRIPT
+       ========================================== */
+    function md5(string) {
+      function RotateLeft(lValue, iShiftBits) { return (lValue << iShiftBits) | (lValue >>> (32 - iShiftBits)); }
+      function AddUnsigned(lX, lY) {
+        var lX4 = lX & 0x40000000, lY4 = lY & 0x40000000, lX8 = lX & 0x80000000, lY8 = lY & 0x80000000;
+        var lResult = (lX & 0x3FFFFFFF) + (lY & 0x3FFFFFFF);
+        if (lX4 & lY4) return (lResult ^ 0x80000000 ^ lX8 ^ lY8);
+        if (lX4 | lY4) return (lResult & 0x40000000) ? (lResult ^ 0xC0000000 ^ lX8 ^ lY8) : (lResult ^ 0x40000000 ^ lX8 ^ lY8);
+        return (lResult ^ lX8 ^ lY8);
       }
-
-      clearTimeout(islandTimer);
-      islandTimer = setTimeout(() => {
-        el.classList.remove('show');
-      }, 2400);
+      function F(x, y, z) { return (x & y) | ((~x) & z); }
+      function G(x, y, z) { return (x & z) | (y & (~z)); }
+      function H(x, y, z) { return (x ^ y ^ z); }
+      function I(x, y, z) { return (y ^ (x | (~z))); }
+      function FF(a, b, c, d, x, s, ac) { a = AddUnsigned(a, AddUnsigned(AddUnsigned(F(b, c, d), x), ac)); return AddUnsigned(RotateLeft(a, s), b); }
+      function GG(a, b, c, d, x, s, ac) { a = AddUnsigned(a, AddUnsigned(AddUnsigned(G(b, c, d), x), ac)); return AddUnsigned(RotateLeft(a, s), b); }
+      function HH(a, b, c, d, x, s, ac) { a = AddUnsigned(a, AddUnsigned(AddUnsigned(H(b, c, d), x), ac)); return AddUnsigned(RotateLeft(a, s), b); }
+      function II(a, b, c, d, x, s, ac) { a = AddUnsigned(a, AddUnsigned(AddUnsigned(I(b, c, d), x), ac)); return AddUnsigned(RotateLeft(a, s), b); }
+      function ConvertToWordArray(string) {
+        var lWordCount, lMessageLength = string.length;
+        var lNumberOfWords_temp1 = lMessageLength + 8;
+        var lNumberOfWords_temp2 = (lNumberOfWords_temp1 - (lNumberOfWords_temp1 % 64)) / 64;
+        var lNumberOfWords = (lNumberOfWords_temp2 + 1) * 16;
+        var lWordArray = Array(lNumberOfWords - 1), lBytePosition = 0, lByteCount = 0;
+        while (lByteCount < lMessageLength) {
+          lWordCount = (lByteCount - (lByteCount % 4)) / 4;
+          lBytePosition = (lByteCount % 4) * 8;
+          lWordArray[lWordCount] = (lWordArray[lWordCount] | (string.charCodeAt(lByteCount) << lBytePosition));
+          lByteCount++;
+        }
+        lWordCount = (lByteCount - (lByteCount % 4)) / 4;
+        lBytePosition = (lByteCount % 4) * 8;
+        lWordArray[lWordCount] = lWordArray[lWordCount] | (0x80 << lBytePosition);
+        lWordArray[lNumberOfWords - 2] = lMessageLength << 3;
+        lWordArray[lNumberOfWords - 1] = lMessageLength >>> 29;
+        return lWordArray;
+      }
+      function WordToHex(lValue) {
+        var WordToHexValue = "", WordToHexValue_temp = "", lByte, lCount;
+        for (lCount = 0; lCount <= 3; lCount++) {
+          lByte = (lValue >>> (lCount * 8)) & 255;
+          WordToHexValue_temp = "0" + lByte.toString(16);
+          WordToHexValue += WordToHexValue_temp.substr(WordToHexValue_temp.length - 2, 2);
+        }
+        return WordToHexValue;
+      }
+      var x = ConvertToWordArray(string), a = 0x67452301, b = 0xEFCDAB89, c = 0x98BADCFE, d = 0x10325476;
+      for (var k = 0; k < x.length; k += 16) {
+        var AA = a, BB = b, CC = c, DD = d;
+        a = FF(a, b, c, d, x[k+0], 7, 0xD76AA478); d = FF(d, a, b, c, x[k+1], 12, 0xE8C7B756); c = FF(c, d, a, b, x[k+2], 17, 0x242070DB); b = FF(b, c, d, a, x[k+3], 22, 0xC1BDCEEE);
+        a = FF(a, b, c, d, x[k+4], 7, 0xF57C0FAF); d = FF(d, a, b, c, x[k+5], 12, 0x4787C62A); c = FF(c, d, a, b, x[k+6], 17, 0xA8304613); b = FF(b, c, d, a, x[k+7], 22, 0xFD469501);
+        a = FF(a, b, c, d, x[k+8], 7, 0x698098D8); d = FF(d, a, b, c, x[k+9], 12, 0x8B44F7AF); c = FF(c, d, a, b, x[k+10], 17, 0xFFFF5BB1); b = FF(b, c, d, a, x[k+11], 22, 0x895CD7BE);
+        a = FF(a, b, c, d, x[k+12], 7, 0x6B901122); d = FF(d, a, b, c, x[k+13], 12, 0xFD987193); c = FF(c, d, a, b, x[k+14], 17, 0xA679438E); b = FF(b, c, d, a, x[k+15], 22, 0x49B40821);
+        a = GG(a, b, c, d, x[k+1], 5, 0xF61E2562); d = GG(d, a, b, c, x[k+6], 9, 0xC040B340); c = GG(c, d, a, b, x[k+11], 14, 0x265E5A51); b = GG(b, c, d, a, x[k+0], 20, 0xE9B6C7AA);
+        a = GG(a, b, c, d, x[k+5], 5, 0xD62F105D); d = GG(d, a, b, c, x[k+10], 9, 0x2441453); c = GG(c, d, a, b, x[k+15], 14, 0xD8A1E681); b = GG(b, c, d, a, x[k+4], 20, 0xE7D3FBC8);
+        a = GG(a, b, c, d, x[k+9], 5, 0x21E1CDE6); d = GG(d, a, b, c, x[k+14], 9, 0xC33707D6); c = GG(c, d, a, b, x[k+3], 14, 0xF4D50D87); b = GG(b, c, d, a, x[k+8], 20, 0x455A14ED);
+        a = GG(a, b, c, d, x[k+13], 5, 0xA9E3E905); d = GG(d, a, b, c, x[k+2], 9, 0xFCEFA3F8); c = GG(c, d, a, b, x[k+7], 14, 0x676F02D9); b = GG(b, c, d, a, x[k+12], 20, 0x8D2A4C8A);
+        a = HH(a, b, c, d, x[k+5], 4, 0xFFFA3942); d = HH(d, a, b, c, x[k+8], 11, 0x8771F681); c = HH(c, d, a, b, x[k+11], 16, 0x6D9D6122); b = HH(b, c, d, a, x[k+14], 23, 0xFDE5380C);
+        a = HH(a, b, c, d, x[k+1], 4, 0xA4BEEA44); d = HH(d, a, b, c, x[k+4], 11, 0x4BDECFA9); c = HH(c, d, a, b, x[k+7], 16, 0xF6BB4B60); b = HH(b, c, d, a, x[k+10], 23, 0xBEBFBC70);
+        a = HH(a, b, c, d, x[k+13], 4, 0x289B7EC6); d = HH(d, a, b, c, x[k+0], 11, 0xEAA127FA); c = HH(c, d, a, b, x[k+3], 16, 0xD4EF3085); b = HH(b, c, d, a, x[k+6], 23, 0x4881D05);
+        a = HH(a, b, c, d, x[k+9], 4, 0xD9D4D039); d = HH(d, a, b, c, x[k+12], 11, 0xE6DB99E5); c = HH(c, d, a, b, x[k+15], 16, 0x1FA27CF8); b = HH(b, c, d, a, x[k+2], 23, 0xC4AC5665);
+        a = II(a, b, c, d, x[k+0], 6, 0xF4292244); d = II(d, a, b, c, x[k+7], 10, 0x432AFF97); c = II(c, d, a, b, x[k+14], 15, 0xAB9423A7); b = II(b, c, d, a, x[k+5], 21, 0xFC93A039);
+        a = II(a, b, c, d, x[k+12], 6, 0x655B59C3); d = II(d, a, b, c, x[k+3], 10, 0x8F0CCC92); c = II(c, d, a, b, x[k+10], 15, 0xFFEFF47D); b = II(b, c, d, a, x[k+1], 21, 0x85845DD1);
+        a = II(a, b, c, d, x[k+8], 6, 0x6FA87E4F); d = II(d, a, b, c, x[k+15], 10, 0xFE2CE6E0); c = II(c, d, a, b, x[k+6], 15, 0xA3014314); b = II(b, c, d, a, x[k+13], 21, 0x4E0811A1);
+        a = II(a, b, c, d, x[k+4], 6, 0xF7537E82); d = II(d, a, b, c, x[k+11], 10, 0xBD3AF235); c = II(c, d, a, b, x[k+2], 15, 0x2AD7D2BB); b = II(b, c, d, a, x[k+9], 21, 0xEB86D391);
+        a = AddUnsigned(a, AA); b = AddUnsigned(b, BB); c = AddUnsigned(c, CC); d = AddUnsigned(d, DD);
+      }
+      return (WordToHex(a) + WordToHex(b) + WordToHex(c) + WordToHex(d)).toLowerCase();
     }
 
-    // ================= [OPTIMIZED 60FPS PARTICLE ENGINE] =================
-    const canvas = document.getElementById('fxCanvas');
-    const ctx = canvas.getContext('2d');
-    let W = canvas.width = window.innerWidth;
-    let H = canvas.height = window.innerHeight;
-    window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
+    /* ==========================================
+       2. KẾT NỐI P2P ĐỒNG BỘ (TỰ ĐỘNG RECONNECT)
+       ========================================== */
+    const peerConfig = {
+      config: {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" }
+        ]
+      }
+    };
 
-    const particles = [];
-    for (let i = 0; i < 14; i++) {
-      particles.push({
-        x: Math.random() * W, y: Math.random() * H,
-        vx: (Math.random() - 0.5) * 0.35, vy: -0.25 - Math.random() * 0.4,
-        r: 1.5 + Math.random() * 1.8, color: Math.random() > 0.5 ? 'rgba(99,102,241,0.32)' : 'rgba(245,158,11,0.32)',
-        life: 999999, ambient: true
-      });
+    const urlParams = new URLSearchParams(window.location.search);
+    const isAdmin = urlParams.get("admin") === "1";
+    let targetRoomCode = (urlParams.get("room") || "").trim().toUpperCase();
+
+    let peer = null;
+    let clientConns = [];
+    let hostConn = null;
+    let isConnectedToHost = false;
+    let reconnectTimer = null;
+    let selectedSide = "TAI";
+
+    let state = {
+      session: 202601,
+      phase: "BETTING",
+      countdown: 15,
+      rigMode: "RANDOM",
+      dice: [2, 4, 5],
+      rawString: "",
+      md5Hash: "",
+      clientBalance: 10000000,
+      clientBets: { TAI: 0, XIU: 0 },
+      pool: { TAI: 15400000, XIU: 14200000 },
+      history: ["T", "T", "X", "T", "X", "X", "T", "T", "X"]
+    };
+
+    const botNames = [
+      "TuanAnh88", "HoangLong_HN", "MinhQuan99", "DaiGiaNgam", "KhanhSky",
+      "ThanhDat79", "NamBui_SG", "HuyHoang2k", "PhongVan", "LocPhat68", "BaoChua_TX", "ThanBai9x"
+    ];
+
+    const normalScripts = [
+      "Cầu này nhìn mượt đấy anh em",
+      "Check MD5 chuẩn đét không lệch ký tự nào",
+      "Tài sáng rực rồi anh em ơi!",
+      "Xỉu chắc cốp luôn, bẻ cầu đi",
+      "Vừa húp nhẹ 3 tay thông, ấm êm"
+    ];
+
+    const toxicScripts = [
+      "đmm thằng nào vừa hô Tài làm bố mày gãy cầu",
+      "cc đánh ngu còn đổ thừa, soi cầu như cái đầu buổi",
+      "vkl 1-1-2 ra Xỉu thật à, cay dái thế",
+      "mấy thằng mõm trên này toàn chim mồi à đmm",
+      "im mẹ mồm đi thằng ranh, đánh 100k bày đặt dạy đời",
+      "cc nhà nó bẻ cầu phút chót, bay mẹ 5 củ",
+      "hô Xỉu cái l*n, Tài nó bệt cho vỡ mồm giờ",
+      "ngu thì chết khóc lóc cc gì, tất tay ván này gỡ lại đi",
+      "đm gãy 4 tay thông rồi, đen như chó mực"
+    ];
+
+    function setConnStatus(type, text) {
+      const dot = document.getElementById("connDot");
+      dot.className = "status-dot" + (type === "ok" ? " ok" : type === "wait" ? " wait" : "");
+      document.getElementById("connStatus").textContent = text;
     }
 
-    function spawnBurst(x, y, color, count = 14) {
-      if (particles.length > 55) return;
-      for (let i = 0; i < count; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 1.5 + Math.random() * 4;
-        particles.push({
-          x: x, y: y,
-          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-          r: 2 + Math.random() * 2.5, color: color,
-          life: 28 + Math.random() * 14, ambient: false
+    function initPeer() {
+      if (isAdmin) {
+        document.getElementById("adminPanel").classList.add("visible");
+        document.getElementById("clientJoinBox").style.display = "none";
+        document.getElementById("adminRoomBox").style.display = "flex";
+        setConnStatus("wait", "Đang tạo phòng Admin...");
+
+        const roomId = "TX" + Math.floor(1000 + Math.random() * 9000);
+        peer = new Peer(roomId, peerConfig);
+
+        peer.on("open", id => {
+          document.getElementById("myRoomCode").textContent = id;
+          setConnStatus("ok", `ADMIN HOST ONLINE (${id})`);
+        });
+
+        peer.on("connection", conn => {
+          clientConns.push(conn);
+          updateClientCount();
+          conn.on("open", () => {
+            updateClientCount();
+            syncToClients();
+          });
+          conn.on("data", data => handleClientAction(data));
+          conn.on("close", () => {
+            clientConns = clientConns.filter(c => c !== conn);
+            updateClientCount();
+          });
+        });
+
+        peer.on("error", err => {
+          setConnStatus("err", "Lỗi mạng P2P: " + err.type);
+        });
+
+        regenerateOutcome();
+        startHostLoop();
+      } else {
+        setConnStatus("wait", "Đang khởi tạo Client...");
+        peer = new Peer(peerConfig);
+
+        peer.on("open", () => {
+          if (targetRoomCode) {
+            document.getElementById("roomCodeInput").value = targetRoomCode;
+            connectToHost(targetRoomCode);
+          } else {
+            setConnStatus("wait", "Nhập Mã Phòng của Admin để đồng bộ bàn chơi");
+          }
+        });
+
+        peer.on("error", err => {
+          setConnStatus("err", "Chưa tìm thấy phòng (" + err.type + "), đang thử lại...");
         });
       }
     }
 
-    function showFloatText(ev, text, color = '#4f46e5') {
-      const el = document.createElement('div');
-      el.className = 'float-num';
-      el.style.color = color;
-      el.innerText = text;
-      const cx = (ev && ev.clientX) ? ev.clientX : W / 2;
-      const cy = (ev && ev.clientY) ? ev.clientY : H / 2;
-      el.style.left = (cx - 45) + 'px';
-      el.style.top = (cy - 20) + 'px';
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 1000);
+    function switchToAdmin() {
+      window.location.href = window.location.pathname + "?admin=1";
     }
 
-    function triggerLightningFlash() {
-      const fl = document.getElementById('flashOverlay');
-      const body = document.getElementById('appBody');
-      fl.style.opacity = '0.8';
-      body.classList.remove('screen-shake');
-      void body.offsetWidth;
-      body.classList.add('screen-shake');
-      setTimeout(() => { fl.style.opacity = '0'; }, 130);
+    function manualJoin() {
+      const code = document.getElementById("roomCodeInput").value.trim().toUpperCase();
+      if (!code) return;
+      targetRoomCode = code;
+      connectToHost(code);
     }
 
-    function loopFx() {
-      if (!document.hidden) {
-        ctx.clearRect(0, 0, W, H);
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const p = particles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          if (p.ambient) {
-            if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
-          } else {
-            p.life--;
-            p.vy += 0.08;
-            if (p.life <= 0) { particles.splice(i, 1); continue; }
-          }
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          ctx.fill();
+    function connectToHost(code) {
+      clearInterval(reconnectTimer);
+      if (hostConn) {
+        try { hostConn.close(); } catch (e) {}
+      }
+
+      setConnStatus("wait", `Đang kết nối tới bàn ${code}...`);
+      hostConn = peer.connect(code, { reliable: true });
+
+      hostConn.on("open", () => {
+        isConnectedToHost = true;
+        setConnStatus("ok", `ĐÃ ĐỒNG BỘ VỚI BÀN (${code})`);
+        // Xin trạng thái ngay lập tức
+        hostConn.send({ type: "PING_SYNC" });
+      });
+
+      hostConn.on("data", msg => {
+        if (msg.type === "STATE") {
+          isConnectedToHost = true;
+          state = msg.data;
+          renderUI();
+        }
+        if (msg.type === "CHAT") {
+          appendChat(msg.user, msg.text, msg.role);
+        }
+      });
+
+      hostConn.on("close", () => {
+        isConnectedToHost = false;
+        setConnStatus("err", `Mất kết nối bàn ${code}, đang tự nối lại...`);
+        scheduleReconnect(code);
+      });
+
+      // Nếu sau 3 giây chưa thông thì thử nối lại
+      setTimeout(() => {
+        if (!isConnectedToHost && targetRoomCode === code) {
+          scheduleReconnect(code);
+        }
+      }, 3000);
+    }
+
+    function scheduleReconnect(code) {
+      clearInterval(reconnectTimer);
+      reconnectTimer = setInterval(() => {
+        if (isConnectedToHost) {
+          clearInterval(reconnectTimer);
+          return;
+        }
+        if (peer && peer.open) {
+          connectToHost(code);
+        }
+      }, 3000);
+    }
+
+    function copyRoomLink() {
+      if (window.location.protocol === "file:") {
+        alert("Mày đang mở file trực tiếp trên máy (file://) nên gửi link này máy khác không mở được đâu!\n\nHãy kéo file index.html này lên tiiny.host hoặc netlify.com/drop để lấy link https:// rồi hẵng gửi cho bạn.");
+        return;
+      }
+      const code = document.getElementById("myRoomCode").textContent;
+      const link = `${window.location.origin}${window.location.pathname}?room=${code}`;
+      navigator.clipboard.writeText(link);
+      alert("Đã copy link mời Client:\n" + link);
+    }
+
+    function updateClientCount() {
+      const activeCount = clientConns.filter(c => c.open).length;
+      document.getElementById("admClientsCount").textContent = `Client đang trong bàn: ${activeCount}`;
+    }
+
+    function syncToClients() {
+      if (!isAdmin) return;
+      clientConns.forEach(conn => {
+        if (conn.open) {
+          const safeState = {
+            ...state,
+            dice: (state.phase === "RESULT" || state.phase === "PEEKING") ? state.dice : [0, 0, 0],
+            rawString: state.phase === "RESULT" ? state.rawString : "Đang ẩn (Chờ mở bát...)"
+          };
+          conn.send({ type: "STATE", data: safeState });
+        }
+      });
+    }
+
+    function broadcastChat(user, text, role) {
+      appendChat(user, text, role);
+      if (isAdmin) {
+        clientConns.forEach(c => { if (c.open) c.send({ type: "CHAT", user, text, role }); });
+      }
+    }
+
+    function handleClientAction(msg) {
+      if (msg.type === "PING_SYNC") {
+        syncToClients();
+      }
+      if (msg.type === "BET" && state.phase === "BETTING") {
+        if (state.clientBalance >= msg.amount) {
+          state.clientBalance -= msg.amount;
+          state.clientBets[msg.side] += msg.amount;
+          state.pool[msg.side] += msg.amount;
+          renderUI();
+          syncToClients();
         }
       }
-      requestAnimationFrame(loopFx);
-    }
-    loopFx();
-
-    // ================= [KHỞI TẠO DỮ LIỆU + KHÓA CHỦ QUYỀN + ADMIN TAB] =================
-    const REALMS = ['Phàm Nhân','Luyện Khí Tầng 1','Luyện Khí Tầng 5','Luyện Khí Đỉnh Phong','Trúc Cơ Sơ Kỳ','Trúc Cơ Viên Mãn','Kim Đan Sơ Kỳ','Kim Đan Đại Viên Mãn','Nguyên Anh Kỳ','Hóa Thần Kỳ','Luyện Hư Kỳ','Đại Thừa Đỉnh Phong','Độ Kiếp Chân Tiên'];
-
-    const params = new URLSearchParams(window.location.search);
-    const rawStartParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param)
-      ? tg.initDataUnsafe.start_param
-      : (params.get('tgWebAppStartParam') || params.get('d'));
-
-    const viewerTgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
-
-    let state = {
-      id: viewerTgUser ? String(viewerTgUser.id) : '0',
-      name: viewerTgUser ? viewerTgUser.first_name : 'Đạo Hữu',
-      root: 'Ngũ Hành Linh Căn',
-      realmIdx: 0, exp: 0, stones: 200, herbs: 2, ores: 1, pills: 0,
-      tower: 1, hp: 100, maxHp: 100, weapon: 'Kiếm Gỗ Đào +0',
-      soulLv: 1, soulEssence: 0,
-      runes: ['[Lôi]', '[Huyết]'], alchemy: null,
-      isAdmin: false,
-      donateInfo: 'MB Bank: 0123456789 - TRAN VAN SANG',
-      lastActiveTs: Date.now()
-    };
-
-    if (rawStartParam) {
-      try {
-        let stdB64 = rawStartParam.replace(/-/g, '+').replace(/_/g, '/');
-        while (stdB64.length % 4 !== 0) stdB64 += '=';
-        const parsed = JSON.parse(decodeURIComponent(escape(atob(stdB64))));
-        Object.assign(state, parsed);
-      } catch (e) {}
+      if (msg.type === "OPEN_BOWL" && state.phase === "PEEKING") {
+        revealResult();
+      }
+      if (msg.type === "CHAT") {
+        broadcastChat(msg.user, msg.text, msg.role);
+      }
     }
 
-    // 3. Khóa chủ quyền: Chặn tuyệt đối người khác bấm ké link Mini App của nhau
-    if (viewerTgUser && state.id && state.id !== '0' && String(viewerTgUser.id) !== String(state.id)) {
-      document.getElementById('lockScreen').style.display = 'flex';
+    /* ==========================================
+       3. VÒNG LẶP GAME (CHỈ ADMIN CHẠY ĐỒNG HỒ)
+       ========================================== */
+    function generateSalt(len = 14) {
+      const c = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+      return Array.from({ length: len }, () => c[Math.floor(Math.random() * c.length)]).join("");
     }
 
-    // 2. Mở khóa tab Thiên Đạo Admin Panel nếu chính Admin mở từ bot
-    if (state.isAdmin) {
-      const nav = document.getElementById('bottomNav');
-      const admItem = document.createElement('div');
-      admItem.className = 'nav-item';
-      admItem.innerHTML = '<span class="nav-icon">👑</span>Thiên Đạo';
-      admItem.onclick = function() { switchTab('admin', admItem); };
-      nav.appendChild(admItem);
+    function rollDice(target) {
+      while (true) {
+        const d1 = Math.floor(Math.random() * 6) + 1;
+        const d2 = Math.floor(Math.random() * 6) + 1;
+        const d3 = Math.floor(Math.random() * 6) + 1;
+        const sum = d1 + d2 + d3;
+        const side = sum >= 11 ? "TAI" : "XIU";
+        if (target === "RANDOM" || side === target) return [d1, d2, d3];
+      }
     }
 
-    const STORAGE_KEY = 'tutien_v11_' + state.id;
-    const savedLocal = localStorage.getItem(STORAGE_KEY);
-    let earned = { exp: 0, stones: 0, pills: 0, ores: 0, herbs: 0, soulLv: 0, soulEssence: 0 };
+    function regenerateOutcome() {
+      state.dice = rollDice(state.rigMode);
+      const sum = state.dice[0] + state.dice[1] + state.dice[2];
+      const label = sum >= 11 ? "TAI" : "XIU";
+      state.rawString = `#${state.session}|${state.dice.join("-")}|${label}(${sum})|salt:${generateSalt()}`;
+      state.md5Hash = md5(state.rawString);
+    }
 
-    if (savedLocal) {
-      try {
-        const localObj = JSON.parse(savedLocal);
-        if (localObj.earned) Object.assign(earned, localObj.earned);
-        if (localObj.alchemy) state.alchemy = localObj.alchemy;
-        if (localObj.lastActiveTs) {
-          const afkMins = Math.min(480, Math.floor((Date.now() - localObj.lastActiveTs) / 60000));
-          if (afkMins >= 5) {
-            const afkExp = afkMins * (8 + state.realmIdx * 5);
-            const afkStones = Math.floor(afkMins * 2);
-            earned.exp += afkExp;
-            earned.stones += afkStones;
-            document.getElementById('afkStatus').innerText = `💤 Bế quan ${afkMins}p: +${afkExp} Tu Vi`;
-            pushLog(`💤 Thu hoạch Bế Quan ${afkMins} phút: +${afkExp} Tu Vi, +${afkStones} Thạch.`);
+    function startHostLoop() {
+      renderUI();
+      setInterval(() => {
+        state.countdown--;
+        if (state.phase === "SHAKING" && state.countdown <= 0) {
+          state.phase = "BETTING";
+          state.countdown = 15;
+        } else if (state.phase === "BETTING") {
+          state.pool.TAI += Math.floor(Math.random() * 6) * 100000;
+          state.pool.XIU += Math.floor(Math.random() * 6) * 100000;
+          if (state.countdown <= 0) {
+            state.phase = "PEEKING";
+            state.countdown = 7;
           }
+        } else if (state.phase === "PEEKING" && state.countdown <= 0) {
+          revealResult();
+        } else if (state.phase === "RESULT" && state.countdown <= 0) {
+          state.session++;
+          state.phase = "SHAKING";
+          state.countdown = 2;
+          state.clientBets = { TAI: 0, XIU: 0 };
+          state.pool = {
+            TAI: (Math.floor(Math.random() * 20) + 5) * 1000000,
+            XIU: (Math.floor(Math.random() * 20) + 5) * 1000000
+          };
+          regenerateOutcome();
         }
-      } catch (e) {}
+        renderUI();
+        syncToClients();
+      }, 1000);
+
+      // Bot chat chỉ sinh từ Admin để 2 bên nhìn thấy y hệt nhau
+      setInterval(() => {
+        const user = botNames[Math.floor(Math.random() * botNames.length)];
+        const isToxic = Math.random() > 0.45;
+        const text = isToxic
+          ? toxicScripts[Math.floor(Math.random() * toxicScripts.length)]
+          : normalScripts[Math.floor(Math.random() * normalScripts.length)];
+        const role = isToxic ? "toxic" : (Math.random() > 0.6 ? "vip" : "normal");
+        broadcastChat(user, text, role);
+      }, 1800);
     }
 
-    state.exp += earned.exp;
-    state.stones += earned.stones;
-    state.pills += earned.pills;
-    state.ores += earned.ores;
-    state.herbs += earned.herbs;
-    state.soulLv += earned.soulLv;
-    state.soulEssence += earned.soulEssence;
+    function revealResult() {
+      if (state.phase === "RESULT") return;
+      state.phase = "RESULT";
+      state.countdown = 6;
+      const sum = state.dice[0] + state.dice[1] + state.dice[2];
+      const winSide = sum >= 11 ? "TAI" : "XIU";
 
-    function persistLocal() {
-      state.lastActiveTs = Date.now();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        earned: earned,
-        alchemy: state.alchemy,
-        lastActiveTs: state.lastActiveTs
-      }));
-      const badge = document.getElementById('syncBadge');
-      if (earned.exp > 0 || earned.stones > 0 || earned.pills > 0 || earned.ores > 0 || earned.soulLv > 0) {
-        badge.innerText = '↻ Đồng Bộ Ngay';
-        badge.style.color = '#d97706';
-        badge.style.background = 'rgba(245, 158, 11, 0.15)';
+      if (state.clientBets[winSide] > 0) {
+        const profit = Math.floor(state.clientBets[winSide] * 1.98);
+        state.clientBalance += profit;
+        broadcastChat("Hệ thống", `Chúc mừng Khách_VIP húp +${profit.toLocaleString()} cửa ${winSide}!`, "admin");
+      }
+
+      state.history.push(winSide === "TAI" ? "T" : "X");
+      if (state.history.length > 16) state.history.shift();
+      renderUI();
+      syncToClients();
+    }
+
+    function setRig(mode) {
+      if (!isAdmin) return;
+      state.rigMode = mode;
+      if (state.phase === "BETTING" || state.phase === "SHAKING") {
+        regenerateOutcome();
+      }
+      renderUI();
+      syncToClients();
+    }
+
+    /* ==========================================
+       4. NẶN BÁT & TƯƠNG TÁC CLIENT
+       ========================================== */
+    const bowlLid = document.getElementById("bowlLid");
+    let isDragging = false, startX = 0, startY = 0;
+
+    bowlLid.addEventListener("pointerdown", e => {
+      if (state.phase !== "PEEKING") return;
+      isDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      bowlLid.classList.add("dragging");
+      bowlLid.setPointerCapture(e.pointerId);
+    });
+
+    bowlLid.addEventListener("pointermove", e => {
+      if (!isDragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      bowlLid.style.transform = `translate(${dx}px, ${dy}px)`;
+      if (Math.hypot(dx, dy) > 85) {
+        isDragging = false;
+        bowlLid.classList.remove("dragging");
+        bowlLid.style.transform = "";
+        if (isAdmin) {
+          revealResult();
+        } else if (hostConn && hostConn.open) {
+          hostConn.send({ type: "OPEN_BOWL" });
+        }
+      }
+    });
+
+    bowlLid.addEventListener("pointerup", () => {
+      if (!isDragging) return;
+      isDragging = false;
+      bowlLid.classList.remove("dragging");
+      bowlLid.style.transform = "";
+    });
+
+    function renderUI() {
+      document.getElementById("sessionNum").textContent = state.session;
+      document.getElementById("balanceDisplay").textContent = state.clientBalance.toLocaleString();
+      document.getElementById("md5HashDisplay").textContent = state.md5Hash || "Chờ đồng bộ...";
+      document.getElementById("rawStringDisplay").textContent =
+        (isAdmin || state.phase === "RESULT") ? state.rawString : "Đang ẩn (Chờ mở bát...)";
+
+      document.getElementById("totalTai").textContent = state.pool.TAI.toLocaleString();
+      document.getElementById("totalXiu").textContent = state.pool.XIU.toLocaleString();
+      document.getElementById("myBetTai").textContent = state.clientBets.TAI > 0 ? `Cược: ${state.clientBets.TAI.toLocaleString()}` : "";
+      document.getElementById("myBetXiu").textContent = state.clientBets.XIU > 0 ? `Cược: ${state.clientBets.XIU.toLocaleString()}` : "";
+
+      const diceContainer = document.getElementById("diceContainer");
+      if (state.phase === "PEEKING" || state.phase === "RESULT") {
+        diceContainer.innerHTML = state.dice.map(d => `<div class="die ${(d === 1 || d === 4) ? 'red' : ''}">${d}</div>`).join("");
       } else {
-        badge.innerText = '● Đã Đồng Bộ';
-        badge.style.color = '#059669';
-        badge.style.background = 'rgba(16, 185, 129, 0.12)';
+        diceContainer.innerHTML = `<div class="die">?</div><div class="die">?</div><div class="die">?</div>`;
+      }
+
+      const bowlTimer = document.getElementById("bowlTimer");
+      const bowlHint = document.getElementById("bowlHint");
+      const resultBanner = document.getElementById("resultBanner");
+      bowlLid.classList.remove("shaking", "opened");
+      resultBanner.innerHTML = "";
+
+      if (state.phase === "SHAKING") {
+        bowlLid.classList.add("shaking");
+        bowlTimer.textContent = "🎲";
+        bowlHint.textContent = "ĐANG XÓC ĐĨA";
+      } else if (state.phase === "BETTING") {
+        bowlTimer.textContent = state.countdown;
+        bowlHint.textContent = "MỜI ĐẶT CƯỢC";
+      } else if (state.phase === "PEEKING") {
+        bowlTimer.textContent = state.countdown;
+        bowlHint.textContent = "KÉO BÁT ĐỂ NẶN";
+      } else if (state.phase === "RESULT") {
+        bowlLid.classList.add("opened");
+        const sum = state.dice[0] + state.dice[1] + state.dice[2];
+        const side = sum >= 11 ? "TÀI" : "XỈU";
+        const bg = sum >= 11 ? "#f59e0b" : "#6366f1";
+        const fg = sum >= 11 ? "#000" : "#fff";
+        resultBanner.innerHTML = `<div class="result-banner" style="background:${bg}; color:${fg};">${side} • ${sum}</div>`;
+      }
+
+      document.getElementById("historyBar").innerHTML =
+        `<span style="font-size:11px; color:#94a3b8; margin-right:4px;">Cầu:</span>` +
+        state.history.map(h => `<div class="bead ${h}">${h}</div>`).join("");
+
+      if (isAdmin) {
+        document.getElementById("admBal").textContent = state.clientBalance.toLocaleString();
+        document.getElementById("admTai").textContent = state.clientBets.TAI.toLocaleString();
+        document.getElementById("admXiu").textContent = state.clientBets.XIU.toLocaleString();
+        const s = state.dice[0] + state.dice[1] + state.dice[2];
+        document.getElementById("admNextDice").textContent = `${state.dice.join("-")} (${s >= 11 ? "TÀI" : "XỈU"} ${s})`;
+
+        document.getElementById("btnRand").className = "btn" + (state.rigMode === "RANDOM" ? " active-rand" : "");
+        document.getElementById("btnTai").className = "btn" + (state.rigMode === "TAI" ? " active-tai" : "");
+        document.getElementById("btnXiu").className = "btn" + (state.rigMode === "XIU" ? " active-xiu" : "");
       }
     }
 
-    function pushLog(msg) {
-      const box = document.getElementById('activityLog');
-      if (!box) return;
-      const line = document.createElement('div');
-      line.innerHTML = '• ' + msg;
-      box.prepend(line);
-      while (box.children.length > 6) box.removeChild(box.lastChild);
+    function selectSide(side) {
+      selectedSide = side;
+      document.getElementById("sideTai").classList.toggle("active", side === "TAI");
+      document.getElementById("sideXiu").classList.toggle("active", side === "XIU");
     }
 
-    function addEarned(exp, stones, pills, ores, herbs) {
-      earned.exp += exp; earned.stones += stones;
-      earned.pills += pills; earned.ores += ores; earned.herbs += herbs;
-      state.exp += exp; state.stones += stones;
-      state.pills += pills; state.ores += ores; state.herbs += herbs;
-      persistLocal();
-      renderStats();
-    }
-
-    function renderStats() {
-      document.getElementById('pName').innerText = state.name;
-      document.getElementById('pRoot').innerText = 'Linh Căn: ' + state.root;
-      document.getElementById('pRealm').innerText = REALMS[state.realmIdx] || 'Phàm Nhân';
-      document.getElementById('pExp').innerText = state.exp.toLocaleString();
-      document.getElementById('pStones').innerText = state.stones.toLocaleString();
-      document.getElementById('pTower').innerText = 'T.' + state.tower;
-      document.getElementById('pBag').innerText = state.herbs + '🌿 ' + state.ores + '⛏️';
-      document.getElementById('soulText').innerText = `🔮 Nguyên Thần Lv.${state.soulLv} (+${(state.soulLv - 1) * 8}%)`;
-      document.getElementById('soulBadge').innerText = `Hồn Tinh: ${state.soulEssence}`;
-      document.getElementById('forgeInfo').innerText = 'Vũ khí: ' + state.weapon + ' (Khoáng: ' + state.ores + ')';
-      document.getElementById('runeInfo').innerText = 'Đạo Văn: ' + (state.runes.join(', ') || 'Trống');
-      document.getElementById('towerBadge').innerText = 'Tầng ' + state.tower;
-
-      const pct = Math.max(0, Math.min(100, Math.round((state.hp / state.maxHp) * 100)));
-      document.getElementById('hpFill').style.width = pct + '%';
-      document.getElementById('hpText').innerText = '❤️ HP: ' + state.hp + ' / ' + state.maxHp;
-    }
-
-    // Tự động đồng bộ về Bot qua Inline Query ngầm
-    function triggerAutoSync(manualClick) {
-      if (earned.exp === 0 && earned.stones === 0 && earned.pills === 0 && earned.ores === 0 && earned.soulLv === 0) {
-        if (manualClick) showIslandToast('✅', 'Dữ liệu đã đồng bộ mới nhất với Bot!');
-        return;
-      }
-      const raw = `${state.id}|${earned.exp}|${earned.stones}|${earned.pills}|${earned.ores}|${earned.soulLv}|${Math.floor(Date.now() / 60000)}`;
-      const token = btoa(raw).replace(/=/g, '');
-
-      earned = { exp: 0, stones: 0, pills: 0, ores: 0, herbs: 0, soulLv: 0, soulEssence: 0 };
-      persistLocal();
-
-      if (tg && typeof tg.switchInlineQuery === 'function') {
-        tg.switchInlineQuery('sync_' + token, ['groups', 'supergroups']);
+    function placeBet(amount) {
+      if (state.phase !== "BETTING") return;
+      if (isAdmin) {
+        if (state.clientBalance >= amount) {
+          state.clientBalance -= amount;
+          state.clientBets[selectedSide] += amount;
+          state.pool[selectedSide] += amount;
+          renderUI();
+          syncToClients();
+        }
+      } else if (hostConn && hostConn.open) {
+        hostConn.send({ type: "BET", side: selectedSide, amount });
       }
     }
 
-    window.addEventListener('pagehide', persistLocal);
-
-    function switchTab(name, el) {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      document.getElementById('tab-' + name).classList.add('active');
-      el.classList.add('active');
+    function allIn() {
+      if (state.clientBalance > 0) placeBet(state.clientBalance);
     }
 
-    // ================= [TAB 1: ĐỘNG PHỦ] =================
-    function doCultivate(ev) {
-      const soulBonus = 1 + (state.soulLv - 1) * 0.08;
-      const expGain = Math.round((45 + state.realmIdx * 30 + Math.floor(Math.random() * 25)) * soulBonus);
-      const stGain = 15 + Math.floor(Math.random() * 15);
-      addEarned(expGain, stGain, 0, 0, 0);
-      spawnBurst(ev.clientX || W/2, ev.clientY || 220, '#818cf8', 16);
-      showFloatText(ev, `+${expGain} Tu Vi`, '#4f46e5');
-      document.getElementById('cultivateLog').innerHTML = `✨ Hấp thu linh khí: <b>+${expGain} Tu Vi</b> & <b>+${stGain} Thạch</b>`;
-      pushLog(`Tọa thiền nhận +${expGain} Tu Vi, +${stGain} Thạch.`);
+    function copyText(id) {
+      navigator.clipboard.writeText(document.getElementById(id).textContent);
     }
 
-    function doBreakthrough(ev) {
-      const req = (state.realmIdx + 1) * 200;
-      if (state.exp < req) {
-        showIslandToast('⚠️', `Cần tối thiểu ${req.toLocaleString()} Tu Vi để độ kiếp!`);
-        return;
-      }
-      triggerLightningFlash();
-      if (Math.random() < 0.75 && state.realmIdx < REALMS.length - 1) {
-        state.exp -= req;
-        state.realmIdx++;
-        state.maxHp = Math.round(state.maxHp * 1.6);
-        state.hp = state.maxHp;
-        persistLocal();
-        renderStats();
-        spawnBurst(W/2, 220, '#fbbf24', 30);
-        showIslandToast('⚡', `Độ kiếp thành công: ${REALMS[state.realmIdx]}!`);
-        document.getElementById('cultivateLog').innerHTML = `⚡ <b>VƯỢT LÔI KIẾP THÀNH CÔNG!</b> Tấn thăng <b>${REALMS[state.realmIdx]}</b>!`;
-        pushLog(`⚡ Đột phá thành công lên ${REALMS[state.realmIdx]}!`);
+    /* ==========================================
+       5. CHAT & BOT CHỬI NHAU
+       ========================================== */
+    function appendChat(user, text, role = "normal") {
+      const box = document.getElementById("chatBox");
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.innerHTML = `<span class="user">${user}:</span><span>${text}</span>`;
+      box.appendChild(div);
+      if (box.children.length > 60) box.removeChild(box.firstChild);
+      box.scrollTop = box.scrollHeight;
+
+      const onl = document.getElementById("onlineNum");
+      onl.textContent = Math.max(150, parseInt(onl.textContent, 10) + (Math.floor(Math.random() * 5) - 2));
+    }
+
+    function burstChat(type) {
+      if (!isAdmin) return;
+      let lines = [];
+      let role = "vip";
+      if (type === "TAI") {
+        lines = ["Tài sáng rực rồi anh em ơi!", "All-in Tài không phải nghĩ!", "Theo Tài tay này, cầu đang bệt!", "Cửa Tài đang hút tiền cực mạnh!"];
+      } else if (type === "XIU") {
+        lines = ["Xỉu chắc cốp luôn anh em!", "Bẻ cầu sang Xỉu đi, Tài dài quá rồi!", "Vào Xỉu gỡ lại những gì đã mất nào!", "Tay này không Xỉu hơi phí!"];
       } else {
-        state.exp = Math.max(0, state.exp - Math.round(req * 0.25));
-        persistLocal();
-        renderStats();
-        showIslandToast('💥', 'Thiên lôi đánh tan linh lực, độ kiếp thất bại!');
+        role = "toxic";
+        lines = [
+          "đmm thằng nào bảo theo Xỉu làm bố mày bay màu",
+          "cc đánh ngu tự chịu sủa cái gì?",
+          "mấy thằng l*n bớt hô hào lại, toàn chim mồi vkl",
+          "im hết đi để tao soi cầu, cãi nhau điếc hết cả tai đmm",
+          "tay này mà gãy nữa tao đốt nhà cái cc"
+        ];
       }
+      lines.forEach((line, idx) => {
+        setTimeout(() => {
+          broadcastChat(botNames[(idx * 2) % botNames.length], line, role);
+        }, idx * 220);
+      });
     }
 
-    // 1. Dùng Dynamic Island Toast (hiện 1 lần, không spam) cho Điểm Danh & Gieo Quẻ
-    const todayKey = new Date().toISOString().slice(0, 10);
-    function doCheckin(ev) {
-      if (localStorage.getItem('tutien_chk_' + state.id) === todayKey) {
-        showIslandToast('📅', 'Hôm nay bạn đã điểm danh nhận lộc rồi!');
-        return;
+    function sendFakeBot() {
+      if (!isAdmin) return;
+      const user = document.getElementById("fakeNick").value.trim() || "DaiGia99";
+      const text = document.getElementById("fakeMsg").value.trim();
+      if (!text) return;
+      broadcastChat(user, text, "vip");
+      document.getElementById("fakeMsg").value = "";
+    }
+
+    function sendUserChat() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const user = isAdmin ? "Admin_NhàCái" : "Khách_VIP";
+      const role = isAdmin ? "admin" : "normal";
+      if (isAdmin) {
+        broadcastChat(user, text, role);
+      } else if (hostConn && hostConn.open) {
+        hostConn.send({ type: "CHAT", user, text, role });
       }
-      localStorage.setItem('tutien_chk_' + state.id, todayKey);
-      addEarned(150, 200, 0, 0, 0);
-      spawnBurst(ev.clientX || W/2, ev.clientY || 300, '#10b981', 18);
-      showIslandToast('🎁', 'Điểm danh thành công: +200 Thạch & +150 Tu Vi!');
-      document.getElementById('cultivateLog').innerHTML = `📅 Điểm danh nhận lộc: <b>+150 Tu Vi & +200 Linh Thạch</b>!`;
-      pushLog('📅 Điểm danh ngày nhận +200 Thạch, +150 Tu Vi.');
+      input.value = "";
     }
 
-    function doFortune(ev) {
-      if (localStorage.getItem('tutien_frt_' + state.id) === todayKey) {
-        showIslandToast('☯️', 'Hôm nay bạn đã gieo quẻ Thiên Cơ rồi!');
-        return;
-      }
-      localStorage.setItem('tutien_frt_' + state.id, todayKey);
-      addEarned(80, 100, 0, 0, 0);
-      spawnBurst(ev.clientX || W/2, ev.clientY || 300, '#a855f7', 18);
-      showIslandToast('🌟', 'Quẻ Đại Cát: Nhận +100 Thạch & +80 Tu Vi!');
-      document.getElementById('cultivateLog').innerHTML = `☯️ Quẻ <b>ĐẠI CÁT</b>: Tử khí đông lai, nhận <b>+80 Tu Vi & +100 Thạch</b>!`;
-      pushLog('☯️ Gieo quẻ Thiên Cơ được quẻ Đại Cát.');
-    }
+    document.getElementById("chatInput").addEventListener("keydown", e => { if (e.key === "Enter") sendUserChat(); });
 
-    // ================= [TAB 2: THÁM HIỂM] =================
-    let movesLeft = 5;
-    function initDungeon(ev) {
-      if (state.stones < 30) {
-        showIslandToast('⚠️', 'Cần 30 Linh Thạch để mở Bí Cảnh!');
-        return;
-      }
-      state.stones -= 30;
-      movesLeft = 5;
-      document.getElementById('dngMoves').innerText = 'Lượt mở: 5';
-      document.getElementById('dngLog').innerText = 'Đã mở trận Bí Cảnh 5x5! Chọn 5 ô bất kỳ.';
-      persistLocal();
-      renderStats();
-      const grid = document.getElementById('dungeonGrid');
-      grid.innerHTML = '';
-      for (let i = 0; i < 25; i++) {
-        const cell = document.createElement('div');
-        cell.className = 'cell';
-        cell.innerHTML = '<span>?</span>';
-        cell.onclick = function(e) {
-          if (cell.classList.contains('open') || movesLeft <= 0) return;
-          cell.classList.add('open');
-          movesLeft--;
-          document.getElementById('dngMoves').innerText = 'Lượt mở: ' + movesLeft;
-          const r = Math.random();
-          if (r > 0.65) {
-            cell.innerHTML = '<span>⛏️</span>';
-            addEarned(20, 45, 0, 1, 0);
-            spawnBurst(e.clientX, e.clientY, '#f59e0b', 14);
-            showFloatText(e, '+1 Khoáng +45 Thạch', '#d97706');
-            document.getElementById('dngLog').innerHTML = '⛏️ Đào được <b>+1 Khoáng Thạch & +45 Thạch</b>!';
-          } else if (r > 0.3) {
-            cell.innerHTML = '<span>💎</span>';
-            addEarned(30, 75, 0, 0, 0);
-            spawnBurst(e.clientX, e.clientY, '#38bdf8', 14);
-            showFloatText(e, '+75 Linh Thạch', '#0284c7');
-            document.getElementById('dngLog').innerHTML = '💎 Nhặt được rương cổ: <b>+75 Linh Thạch</b>!';
-          } else {
-            cell.innerHTML = '<span>👹</span>';
-            state.hp = Math.max(10, state.hp - Math.round(state.maxHp * 0.15));
-            persistLocal();
-            renderStats();
-            spawnBurst(e.clientX, e.clientY, '#ef4444', 14);
-            showFloatText(e, '-15% HP', '#dc2626');
-            document.getElementById('dngLog').innerHTML = '👹 Bị Yêu Thú đánh lén mất 15% HP!';
-          }
-        };
-        grid.appendChild(cell);
-      }
-    }
-
-    function doTower(ev) {
-      if (Math.random() < 0.78) {
-        const st = 70 + state.tower * 25;
-        const ex = 90 + state.tower * 35;
-        const bonusOre = state.tower % 5 === 0 ? 2 : 0;
-        state.tower++;
-        addEarned(ex, st, 0, bonusOre, 0);
-        spawnBurst(ev.clientX || W/2, ev.clientY || 400, '#10b981', 20);
-        showFloatText(ev, `Vượt Tầng ${state.tower - 1}!`, '#059669');
-        document.getElementById('towerLog').innerHTML = `🗼 Vượt tháp thành công! Mở khóa <b>Tầng ${state.tower}</b> (+${st} Thạch, +${ex} Tu Vi)`;
-        pushLog(`🗼 Vượt qua Tháp Thí Luyện Tầng ${state.tower - 1}.`);
-      } else {
-        showIslandToast('💥', 'Thủ Tháp Giả quá mạnh, khiêu chiến thất bại!');
-      }
-    }
-
-    // ================= [TAB 3: LÒ LUYỆN ĐAN 2-5 PHÚT] =================
-    function startAlchemyReal(ev) {
-      if (state.alchemy) { showIslandToast('🔥', 'Đỉnh luyện đan đang đỏ lửa rồi!'); return; }
-      if (state.herbs < 1) { showIslandToast('🌿', 'Bạn đã hết Linh Thảo!'); return; }
-      state.herbs--;
-      const now = Date.now();
-      state.alchemy = { startTime: now, readyTime: now + 2 * 60 * 1000, expireTime: now + 5 * 60 * 1000 };
-      persistLocal();
-      renderStats();
-      spawnBurst(ev.clientX || W/2, ev.clientY || 220, '#ef4444', 18);
-      showIslandToast('🔥', 'Đã khai lò! Canh từ 2:00 đến 5:00 để thu đan.');
-    }
-
-    function harvestAlchemyReal(ev) {
-      if (!state.alchemy) { showIslandToast('⚗️', 'Trong lò đang trống rỗng!'); return; }
-      const now = Date.now();
-      const a = state.alchemy;
-      state.alchemy = null;
-      persistLocal();
-
-      if (now < a.readyTime) {
-        const leftSec = Math.ceil((a.readyTime - now) / 1000);
-        showIslandToast('💨', `Rút sớm thiếu ${leftSec}s! Luyện ra Phế Đan.`);
-        return;
-      }
-      if (now > a.expireTime) {
-        triggerLightningFlash();
-        showIslandToast('💥', 'Quá 5 phút NỔ LÒ mất trắng!');
-        return;
-      }
-
-      addEarned(60, 0, 1, 0, 0);
-      spawnBurst(ev.clientX || W/2, ev.clientY || 220, '#10b981', 25);
-      showIslandToast('💊', 'Đan thành cực phẩm! Nhận +1 Linh Đan.');
-      pushLog('💊 Luyện thành công 1 Tụ Khí Linh Đan.');
-    }
-
-    setInterval(() => {
-      if (document.hidden) return;
-      const badge = document.getElementById('alcTimerBadge');
-      const fill = document.getElementById('alcProgressFill');
-      const flame = document.getElementById('alcFlame');
-      const sub = document.getElementById('alcSubText');
-
-      if (!state.alchemy) {
-        badge.innerText = 'Lò Trống'; badge.style.background = '#64748b';
-        fill.style.width = '0%'; flame.style.opacity = '0.2';
-        return;
-      }
-
-      const now = Date.now();
-      const elapsed = Math.max(0, now - state.alchemy.startTime);
-      fill.style.width = Math.min(100, (elapsed / (5 * 60 * 1000)) * 100) + '%';
-      flame.style.opacity = '1';
-
-      const mins = Math.floor(elapsed / 60000);
-      const secs = Math.floor((elapsed % 60000) / 1000);
-      const timeStr = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
-
-      if (now < state.alchemy.readyTime) {
-        badge.innerText = `🔥 Đang nung (${timeStr} / 2:00)`; badge.style.background = '#d97706';
-        sub.innerText = 'Chưa đủ lửa! Chờ qua mốc 2:00 hãy bấm Thu Đan.';
-      } else if (now <= state.alchemy.expireTime) {
-        badge.innerText = `✨ ĐAN CHÍN (${timeStr} / 5:00)`; badge.style.background = '#059669';
-        sub.innerText = '🔥 ĐÃ ĐẠT HỎA HẦU! Bấm Thu Đan ngay trước khi quá 5:00!';
-      } else {
-        badge.innerText = '💥 QUÁ LỬA (NỔ LÒ)'; badge.style.background = '#dc2626';
-        sub.innerText = 'Đan dược đã cháy thành tro!';
-      }
-    }, 1000);
-
-    // ================= [LÒ RÈN & CHẾ CHIÊU] =================
-    function animHammer() {
-      const hm = document.getElementById('hammerGroup');
-      hm.classList.remove('hammer-hit');
-      void hm.offsetWidth;
-      hm.classList.add('hammer-hit');
-    }
-
-    function doForgeCraft(ev) {
-      if (state.ores < 2) { showIslandToast('⛏️', 'Cần 2 Khoáng Thạch để đúc thần binh!'); return; }
-      state.ores -= 2;
-      animHammer();
-      spawnBurst(ev.clientX || W/2, ev.clientY || 350, '#f59e0b', 18);
-      const wList = ['Tru Tiên Cổ Kiếm', 'Thanh Long Đao', 'Hỗn Thiên Lăng', 'Tử Kim Hồ Lô'];
-      state.weapon = wList[Math.floor(Math.random() * wList.length)] + ' +0';
-      persistLocal(); renderStats();
-      showIslandToast('⚒️', `Đúc thành công ${state.weapon}!`);
-    }
-
-    function doForgeUpgrade(ev) {
-      if (state.stones < 80) { showIslandToast('⚠️', 'Cần 80 Linh Thạch để cường hóa!'); return; }
-      state.stones -= 80;
-      animHammer();
-      const parts = state.weapon.split('+');
-      let lv = parseInt(parts[1] || '0', 10);
-      if (Math.random() < 0.65) {
-        lv++;
-        state.weapon = parts[0].trim() + ' +' + lv;
-        spawnBurst(ev.clientX || W/2, ev.clientY || 350, '#38bdf8', 22);
-        showIslandToast('✨', `Cường hóa thành công lên +${lv}!`);
-      } else {
-        lv = Math.max(0, lv - 1);
-        state.weapon = parts[0].trim() + ' +' + lv;
-        showIslandToast('💨', `Cường hóa xịt, tụt xuống +${lv}!`);
-      }
-      persistLocal(); renderStats();
-    }
-
-    function doCraftSkill(ev) {
-      const name = document.getElementById('skillNameInp').value.trim();
-      if (!name) { showIslandToast('✍️', 'Hãy nhập tên tuyệt kỹ muốn chế!'); return; }
-      if (state.runes.length < 2) { showIslandToast('📜', 'Cần ít nhất 2 mảnh Đạo Văn!'); return; }
-      state.runes.splice(0, 2);
-      persistLocal(); renderStats();
-      spawnBurst(ev.clientX || W/2, ev.clientY || 450, '#a855f7', 22);
-      showIslandToast('🔥', `Sáng tạo thành công tuyệt kỹ 【${name}】!`);
-    }
-
-    // ================= [TAB 4: TÂM MA NỘI CHIẾN & WORLD BOSS] =================
-    function fightInnerDemon(stance, ev) {
-      const stage = document.getElementById('soulStage');
-      stage.classList.remove('screen-shake');
-      void stage.offsetWidth;
-      stage.classList.add('screen-shake');
-
-      // Tâm Ma dùng chiêu ngẫu nhiên (Cường Công thắng Phản Kích, Phản Kích thắng Cường Công)
-      const demonStance = Math.random() < 0.5 ? 'ATTACK' : 'COUNTER';
-      const win = (stance === 'ATTACK' && demonStance === 'COUNTER') || (stance === 'COUNTER' && demonStance === 'ATTACK') || Math.random() < 0.45;
-
-      if (win) {
-        state.soulEssence += 1;
-        earned.soulEssence += 1;
-        addEarned(65, 50, 0, 0, 0);
-        spawnBurst(ev.clientX || W/2, ev.clientY || 220, '#a855f7', 24);
-        showFloatText(ev, '+1 Hồn Tinh!', '#7c3aed');
-        document.getElementById('soulLog').innerHTML = `<span style="color:var(--success)">🔮 Đánh tan Tâm Ma! Thu được <b>+1 Hồn Tinh</b> & +65 Tu Vi.</span>`;
-        pushLog('🔮 Trảm diệt Tâm Ma, thu hoạch +1 Hồn Tinh.');
-      } else {
-        state.hp = Math.max(10, state.hp - Math.round(state.maxHp * 0.2));
-        persistLocal(); renderStats();
-        showIslandToast('😈', 'Tâm Ma phản phệ! Tổn hao 20% HP.');
-        document.getElementById('soulLog').innerHTML = `<span style="color:var(--danger)">😈 Tâm Ma đoán trước chiêu thức, phản phệ mất 20% HP!</span>`;
-      }
-    }
-
-    function upgradeSoul(ev) {
-      if (state.soulEssence < 3) {
-        showIslandToast('🔮', 'Cần 3 Hồn Tinh để tôi luyện Nguyên Thần!');
-        return;
-      }
-      state.soulEssence -= 3;
-      state.soulLv += 1;
-      earned.soulLv += 1;
-      persistLocal(); renderStats();
-      spawnBurst(ev.clientX || W/2, ev.clientY || 220, '#fbbf24', 30);
-      showIslandToast('✨', `Nguyên Thần đột phá Cấp ${state.soulLv} (+${(state.soulLv - 1) * 8}% Tu Vi)!`);
-      pushLog(`✨ Tôi luyện Nguyên Thần đạt Cấp ${state.soulLv}.`);
-    }
-
-    let bossHp = 85000 + Math.floor(Math.random() * 60000);
-    document.getElementById('bossHpBadge').innerText = bossHp.toLocaleString() + ' HP';
-
-    function doHitBoss(ev) {
-      if (state.hp <= 0) { showIslandToast('🚑', 'Bạn đã hết HP! Hãy bấm Hồi Đầy Máu.'); return; }
-      const stage = document.getElementById('bossStage');
-      stage.classList.remove('screen-shake');
-      void stage.offsetWidth;
-      stage.classList.add('screen-shake');
-
-      const soulBonus = 1 + (state.soulLv - 1) * 0.08;
-      const dmg = Math.round((350 + state.realmIdx * 280 + Math.floor(Math.random() * 200)) * soulBonus);
-      bossHp = Math.max(0, bossHp - dmg);
-      document.getElementById('bossHpBadge').innerText = bossHp.toLocaleString() + ' HP';
-
-      const bossDmg = Math.max(12, Math.round(state.maxHp * (0.15 + Math.random() * 0.15)));
-      state.hp = Math.max(0, state.hp - bossDmg);
-      addEarned(30, 40, 0, 0, 0);
-
-      spawnBurst(ev.clientX || W/2, ev.clientY || 360, '#ef4444', 18);
-      showFloatText(ev, `-${dmg} Boss | -${bossDmg} HP`, '#dc2626');
-      document.getElementById('bossLog').innerHTML = `⚔️ Bạn gây <b>${dmg}</b> sát thương! 💥 Boss phản đòn mất <b style="color:var(--danger)">-${bossDmg} HP</b>!`;
-    }
-
-    function doHealHp(ev) {
-      if (state.stones < 50) { showIslandToast('⚠️', 'Cần 50 Linh Thạch để hồi máu!'); return; }
-      state.stones -= 50;
-      state.hp = state.maxHp;
-      persistLocal(); renderStats();
-      spawnBurst(ev.clientX || W/2, ev.clientY || 380, '#10b981', 16);
-      showIslandToast('💚', `Đã hồi phục đầy ${state.maxHp} HP!`);
-    }
-
-    function doGambleStone(ev) {
-      if (state.stones < 100) { showIslandToast('⚠️', 'Cần 100 Linh Thạch để bổ đá!'); return; }
-      state.stones -= 100;
-      if (Math.random() > 0.45) {
-        const win = 220 + Math.floor(Math.random() * 250);
-        addEarned(0, win, 0, 0, 0);
-        spawnBurst(ev.clientX || W/2, ev.clientY || 480, '#fbbf24', 20);
-        showIslandToast('💎', `Bổ trúng Linh Ngọc! Nhận +${win} Linh Thạch.`);
-      } else {
-        persistLocal(); renderStats();
-        showIslandToast('🪨', 'Toàn đá cuội trắng bóc, mất 100 Thạch!');
-      }
-    }
-
-    function doPetUpgrade(ev) {
-      if (state.stones < 150) { showIslandToast('⚠️', 'Cần 150 Linh Thạch để nuôi Linh Thú!'); return; }
-      state.stones -= 150;
-      addEarned(120, 0, 0, 0, 0);
-      spawnBurst(ev.clientX || W/2, ev.clientY || 480, '#818cf8', 16);
-      showIslandToast('🦊', 'Linh Thú tiến hóa! Chiến lực tăng (+120 Tu Vi).');
-    }
-
-    // ================= [TAB 5: DONATE & TAB 6: ADMIN] =================
-    function selectDonate(tier) {
-      showIslandToast('💖', `Cảm ơn bạn đã chọn mức ủng hộ ${tier.toUpperCase()}!`);
-      document.getElementById('donateBox').innerHTML =
-        `<div style="background:#f8fafc; padding:11px; border-radius:14px; border:1px solid #cbd5e1; line-height:1.5;">
-          💖 Cảm ơn tấm lòng của <b>${state.name}</b> (Mức <b>${tier.toUpperCase()}</b>)!<br>
-          • <b>Chuyển khoản:</b> <code>${state.donateInfo}</code><br>
-          • <b>Nội dung:</b> <code>UNGHO BOT ${tier.toUpperCase()} ${state.name}</code>
-        </div>`;
-    }
-
-    function adminSelfBuff(type, ev) {
-      if (!state.isAdmin) return;
-      if (type === 'STONE') { addEarned(0, 10000, 0, 0, 0); showIslandToast('👑', 'Thiên Đạo tự ban +10,000 Linh Thạch!'); }
-      if (type === 'EXP') { addEarned(10000, 0, 0, 0, 0); showIslandToast('👑', 'Thiên Đạo tự ban +10,000 Tu Vi!'); }
-    }
-
-    function adminCopyCmd(cmd) {
-      if (navigator.clipboard) navigator.clipboard.writeText(cmd).catch(() => {});
-      showIslandToast('📋', `Đã copy lệnh ${cmd}!`);
-    }
-
-    function adminResetLocal() {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem('tutien_chk_' + state.id);
-      localStorage.removeItem('tutien_frt_' + state.id);
-      showIslandToast('🧹', 'Đã dọn sạch cache cục bộ trên máy!');
-    }
-
-    persistLocal();
-    renderStats();
-    (function prefillGrid() {
-      const grid = document.getElementById('dungeonGrid');
-      for (let i = 0; i < 25; i++) {
-        const c = document.createElement('div');
-        c.className = 'cell'; c.innerHTML = '<span>?</span>';
-        c.onclick = () => showIslandToast('🗺️', 'Hãy bấm nút "Mở Bản Đồ Mới (-30 Thạch)" bên dưới!');
-        grid.appendChild(c);
-      }
-    })();
+    initPeer();
   </script>
 </body>
 </html>
